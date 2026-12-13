@@ -13,7 +13,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body>{children}</body>
+      <body>
+        <noscript><style>{`.reveal{opacity:1!important;transform:none!important}`}</style></noscript>
+        {children}
+      </body>
     </html>
   );
 }

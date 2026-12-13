@@ -32,6 +32,7 @@ paiements, et produire les récapitulatifs fournisseurs (Excel / PDF).
 13. [Sauvegardes et évolutions de la base](#13-sauvegardes-et-évolutions-de-la-base)
 14. [Dépannage](#14-dépannage)
 15. [Structure du projet](#15-structure-du-projet)
+16. [Design, logo et visuels](#16-design-logo-et-visuels)
 
 ---
 
@@ -333,3 +334,18 @@ npm run db:push      # synchroniser le schéma avec la base
 npm run db:seed      # données initiales
 npm run db:studio    # interface graphique de la base
 ```
+
+---
+
+## 16. Design, logo et visuels
+
+* **Page d'accueil visiteur** (`/`) : héro avec collage des kits, boutons **Commander mon pack**, **Connexion** et **Créer un compte**, présentation du pack, étapes, galerie, espace présidents. L'état des commandes (ouvertes / fermées + date limite) y est affiché en direct.
+* **Identité** : palette issue du logo JEEAM (rouge, turquoise) et de la campagne CEVAA (vert, bleu). Les couleurs sont définies dans `tailwind.config.ts` (`jeeam`, `lagoon`, `ink`, `cream`, `brand`) et les styles communs (boutons, cartes, tableaux, animations) dans `src/app/globals.css`.
+* **Fichiers visuels** (à remplacer librement en gardant les mêmes noms) :
+  * `public/logo.png` – logo JEEAM (fond transparent)
+  * `public/kits/carnet.png`, `tshirt.png`, `stylo.png`, `sac.png` – visuels des kits
+  * `src/app/icon.png` et `apple-icon.png` – icône d'onglet / écran d'accueil mobile
+  Pour une meilleure netteté sur grands écrans, fournissez des images de plus haute résolution (≥ 900 px de large).
+* **Espace connecté** : menu latéral sur ordinateur, barre de navigation défilante sur mobile, page active mise en évidence.
+* **Formulaires** : `ActionForm` n'accepte que des éléments JSX (pas de fonction en `children`, incompatible avec les composants serveur). Les formulaires qui doivent relire leur état (connexion, demande de compte) sont des composants clients dédiés dans `src/components/auth-forms.tsx`.
+* Les animations respectent `prefers-reduced-motion` (désactivées si l'utilisateur le demande).

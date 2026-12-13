@@ -29,10 +29,11 @@ export const FinanceBadge = ({ status }: { status: string }) => (
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-3 animate-fade-up">
       <div>
         <h1>{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-gray-600">{subtitle}</p>}
+        <span className="mt-2 block h-1 w-12 rounded-full bg-gradient-to-r from-jeeam-500 to-lagoon-400" />
+        {subtitle && <p className="mt-2 max-w-2xl text-sm text-ink-700/70">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -41,17 +42,18 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 
 export function StatCard({ label, value, tone }: { label: string; value: string | number; tone?: "warn" | "ok" | "bad" }) {
   return (
-    <div className="card !p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</p>
-      <p className={cn("mt-1 text-2xl font-bold", tone === "warn" && "text-amber-600", tone === "ok" && "text-brand-700", tone === "bad" && "text-red-600")}>{value}</p>
+    <div className="card group relative overflow-hidden !p-4 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+      <span className={cn("absolute inset-y-0 left-0 w-1.5", tone === "warn" ? "bg-amber-400" : tone === "ok" ? "bg-brand-600" : tone === "bad" ? "bg-red-500" : "bg-lagoon-400")} />
+      <p className="pl-2 text-[11px] font-bold uppercase tracking-wider text-ink-700/60">{label}</p>
+      <p className={cn("mt-1 pl-2 font-display text-2xl font-extrabold", tone === "warn" && "text-amber-600", tone === "ok" && "text-brand-700", tone === "bad" && "text-red-600")}>{value}</p>
     </div>
   );
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">{children}</p>
+  <p className="rounded-2xl border border-dashed border-ink-800/20 bg-white/60 p-8 text-center text-sm text-ink-700/60">{children}</p>
 );
 
 export const TableWrap = ({ children }: { children: ReactNode }) => (
-  <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">{children}</div>
+  <div className="overflow-x-auto rounded-2xl border border-ink-800/5 bg-white shadow-soft">{children}</div>
 );

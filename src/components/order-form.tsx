@@ -68,9 +68,25 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
 
   const selectedCity = cities.find((c) => c.id === watch("cityId"))?.name;
 
+  const Stepper = (
+    <ol className="mb-6 flex items-center justify-center gap-3 text-xs font-semibold" aria-label="Étapes">
+      {["Ma commande", "Vérification", "Confirmation"].map((t, i) => {
+        const cur = (step === "form" ? 0 : 1) === i, done = (step === "form" ? 0 : 1) > i;
+        return (
+          <li key={t} className="flex items-center gap-2">
+            <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${done ? "bg-brand-600 text-white" : cur ? "bg-jeeam-600 text-white shadow-glow" : "bg-ink-800/10 text-ink-700/60"}`}>{done ? "✓" : i + 1}</span>
+            <span className={cur ? "text-ink-800" : "text-ink-700/50"}>{t}</span>
+            {i < 2 && <span className="mx-1 hidden h-px w-8 bg-ink-800/15 sm:block" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+
   if (step === "review") {
     return (
       <div className="space-y-4">
+        {Stepper}
         <div className="card space-y-3">
           <h2>Vérifiez votre commande</h2>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
@@ -107,7 +123,7 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
           {duplicate ? (
             <button className="btn-danger" type="button" onClick={() => submit(true)} disabled={pending}>Confirmer quand même</button>
           ) : (
-            <button className="btn-primary" type="button" onClick={() => submit(false)} disabled={pending}>
+            <button className="btn-red" type="button" onClick={() => submit(false)} disabled={pending}>
               {pending ? "Envoi…" : mode === "edit" ? "Enregistrer les modifications" : "Valider la commande"}
             </button>
           )}
@@ -118,13 +134,14 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
 
   return (
     <form onSubmit={toReview} className="space-y-5" noValidate>
+      {Stepper}
       {/* champ piège anti-robots : invisible pour les humains */}
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>Site web<input tabIndex={-1} autoComplete="off" {...register("website")} /></label>
       </div>
 
       <div className="card space-y-4">
-        <h2>Vos informations</h2>
+        <h2 className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-jeeam-600 text-xs font-bold text-white">1</span>Vos informations</h2>
         {mode === "public" ? (
           <div>
             <label className="label" htmlFor="cityId">Ville *</label>
@@ -157,7 +174,7 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
       </div>
 
       <div className="card space-y-4">
-        <h2>Composition de la commande</h2>
+        <h2 className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-jeeam-600 text-xs font-bold text-white">2</span>Composition de la commande</h2>
         <p className="text-sm text-gray-600">Chaque pack comprend automatiquement un carnet, un stylo simple et un stylo de marque.</p>
         {fields.map((f, idx) => {
           const e = errors.items?.[idx];
@@ -203,13 +220,13 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
         {typeof errors.items?.message === "string" && <p className="err">{errors.items.message}</p>}
         <button type="button" className="btn-outline" onClick={() => append({ ...EMPTY_ITEM })} disabled={fields.length >= 30}>+ Ajouter un pack</button>
 
-        <div className="rounded-lg bg-brand-50 p-3 text-sm">
+        <div className="rounded-2xl bg-gradient-to-r from-brand-50 to-lagoon-50 p-4 text-sm">
           <p>Packs : <b>{packsCount}</b> · Total : <b>{formatMAD(total)}</b></p>
           <p className="text-gray-600">Montant minimum à payer pour valider la commande : {formatMAD(minTotal)}</p>
         </div>
       </div>
 
-      <button type="submit" className="btn-primary w-full sm:w-auto">Vérifier ma commande →</button>
+      <button type="submit" className="btn-red btn-lg w-full">Vérifier ma commande →</button>
     </form>
   );
 }

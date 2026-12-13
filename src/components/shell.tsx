@@ -1,64 +1,86 @@
-import Link from "next/link";
 import type { AuthUser } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/utils";
 import { logout } from "@/actions/auth";
-
-type NavItem = { href: string; label: string };
+import { Wordmark } from "./brand";
+import { Icon } from "./icons";
+import { NavLinks, type NavItem } from "./nav-links";
 
 export function navFor(role: AuthUser["role"]): NavItem[] {
   if (role === "CITY_PRESIDENT") {
     return [
-      { href: "/president/dashboard", label: "Tableau de bord" },
-      { href: "/president/commandes", label: "Commandes" },
-      { href: "/president/commandes/nouvelle", label: "Nouvelle commande" },
-      { href: "/president/paiements", label: "Paiements" },
-      { href: "/president/rapports", label: "Rapports" },
-      { href: "/president/profil", label: "Profil" },
+      { href: "/president/dashboard", label: "Tableau de bord", icon: "dashboard" },
+      { href: "/president/commandes", label: "Commandes", icon: "orders" },
+      { href: "/president/commandes/nouvelle", label: "Nouvelle commande", icon: "plus" },
+      { href: "/president/paiements", label: "Paiements", icon: "pay" },
+      { href: "/president/rapports", label: "Rapports", icon: "chart" },
+      { href: "/president/profil", label: "Profil", icon: "user" },
     ];
   }
   const b = role === "SUPER_ADMIN" ? "/super-admin" : "/admin";
   const items: NavItem[] = [
-    { href: `${b}/dashboard`, label: "Tableau de bord" },
-    { href: `${b}/commandes`, label: "Commandes" },
-    { href: `${b}/paiements`, label: "Paiements" },
-    { href: `${b}/villes`, label: "Villes" },
-    { href: `${b}/utilisateurs`, label: "Utilisateurs" },
-    { href: `${b}/demandes`, label: "Demandes" },
-    { href: `${b}/rapports`, label: "Rapports" },
-    { href: `${b}/parametres`, label: "Paramètres" },
+    { href: `${b}/dashboard`, label: "Tableau de bord", icon: "dashboard" },
+    { href: `${b}/commandes`, label: "Commandes", icon: "orders" },
+    { href: `${b}/paiements`, label: "Paiements", icon: "pay" },
+    { href: `${b}/villes`, label: "Villes", icon: "city" },
+    { href: `${b}/utilisateurs`, label: "Utilisateurs", icon: "users" },
+    { href: `${b}/demandes`, label: "Demandes", icon: "inbox" },
+    { href: `${b}/rapports`, label: "Rapports", icon: "chart" },
+    { href: `${b}/parametres`, label: "Paramètres", icon: "sliders" },
   ];
   if (role === "SUPER_ADMIN") {
-    items.push({ href: "/super-admin/configuration", label: "Configuration" }, { href: "/super-admin/journaux", label: "Journaux" }, { href: "/super-admin/emails", label: "E-mails" });
+    items.push(
+      { href: "/super-admin/configuration", label: "Configuration", icon: "shield" },
+      { href: "/super-admin/journaux", label: "Journaux", icon: "log" },
+      { href: "/super-admin/emails", label: "E-mails", icon: "mail" },
+    );
   }
   return items;
+}
+
+function UserCard({ user }: { user: AuthUser }) {
+  const initials = user.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  return (
+    <div className="flex items-center gap-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-jeeam-500 to-lagoon-500 text-sm font-bold text-white">{initials}</span>
+      <div className="min-w-0 leading-tight">
+        <p className="truncate text-sm font-semibold">{user.name}</p>
+        <p className="truncate text-xs opacity-70">{ROLE_LABEL[user.role]}{user.city ? ` · ${user.city.name}` : ""}</p>
+      </div>
+    </div>
+  );
 }
 
 export function AppShell({ user, children }: { user: AuthUser; children: React.ReactNode }) {
   const items = navFor(user.role);
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="rounded-lg bg-brand-700 px-2.5 py-1 text-sm font-bold text-white">VERDÉA</span>
-            <span className="hidden text-sm text-gray-500 sm:inline">{ROLE_LABEL[user.role]}{user.city ? ` – ${user.city.name}` : ""}</span>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-gray-700">{user.name}</span>
-            <form action={logout}>
-              <button className="btn-outline btn-sm" type="submit">Déconnexion</button>
-            </form>
-          </div>
+    <div className="min-h-screen lg:grid lg:grid-cols-[17rem_1fr]">
+      {/* Menu latéral (ordinateur) */}
+      <aside className="bg-night sticky top-0 hidden h-screen flex-col justify-between overflow-y-auto p-5 text-white lg:flex">
+        <div className="space-y-8">
+          <Wordmark href={items[0].href} light />
+          <NavLinks items={items} variant="side" />
         </div>
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2" aria-label="Navigation principale">
-          {items.map((i) => (
-            <Link key={i.href} href={i.href} className="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-brand-50 hover:text-brand-800">
-              {i.label}
-            </Link>
-          ))}
-        </nav>
-      </header>
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+        <div className="space-y-3 rounded-2xl bg-white/10 p-3 backdrop-blur">
+          <UserCard user={user} />
+          <form action={logout}>
+            <button type="submit" className="btn-ghost-light btn-sm w-full"><Icon name="logout" className="h-4 w-4" />Déconnexion</button>
+          </form>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        {/* Barre du haut (mobile) */}
+        <header className="sticky top-0 z-40 border-b border-ink-800/5 bg-cream-50/90 backdrop-blur-xl lg:hidden">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+            <Wordmark href={items[0].href} />
+            <form action={logout}><button type="submit" className="btn-outline btn-sm" aria-label="Déconnexion"><Icon name="logout" className="h-4 w-4" /></button></form>
+          </div>
+          <NavLinks items={items} variant="top" />
+        </header>
+        <main className="bg-hero min-h-screen px-4 py-6 sm:px-8 sm:py-8">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }
