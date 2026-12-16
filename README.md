@@ -1,6 +1,6 @@
-# VERDÉA – Système de gestion des commandes des packs (CEVAA 2026/2027)
+# ECO KIT de la JEEAM – Gestion des commandes (CEVAA 2026/2027)
 
-Application web (monolithe modulaire) pour centraliser les commandes de packs VERDÉA, suivre et valider les
+Application web (monolithe modulaire) pour centraliser les commandes de packs ECO KIT, suivre et valider les
 paiements, et produire les récapitulatifs fournisseurs (Excel / PDF).
 
 | Couche | Technologie |
@@ -65,7 +65,7 @@ sans perdre en sécurité :
 ## 3. Étape 1 – Créer le projet Supabase
 
 1. Sur https://supabase.com → **New project**.
-   * **Name** : `verdea`
+   * **Name** : `eco-kit`
    * **Database Password** : choisissez un mot de passe fort et **notez-le** (idéalement sans caractères spéciaux comme `@ : / ? # %`, sinon il faudra les encoder dans l'URL).
    * **Region** : la plus proche de vos utilisateurs (ex. *Frankfurt* ou *Paris*).
 2. Attendez la fin de la création (≈ 2 min).
@@ -158,19 +158,19 @@ Exemples courants (vérifiez les conditions et quotas **actuels** chez le fourni
 
 1. **Poussez le projet sur GitHub** (le fichier `.env` est ignoré par `.gitignore`, ne le publiez jamais) :
    ```bash
-   git init && git add . && git commit -m "VERDEA initial"
+   git init && git add . && git commit -m "ECO KIT initial"
    git branch -M main
-   git remote add origin https://github.com/<vous>/verdea.git
+   git remote add origin https://github.com/<vous>/eco-kit.git
    git push -u origin main
    ```
 2. Sur https://vercel.com → **Add New… → Project** → importez le dépôt. Framework détecté : **Next.js** (laissez les commandes par défaut ; `npm run build` exécute déjà `prisma generate`).
 3. **Avant** de cliquer sur *Deploy*, ouvrez **Environment Variables** et ajoutez (cf. [§8](#8-référence-des-variables-denvironnement)) :
    `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `CRON_SECRET`, `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
-   * `APP_URL` = l'URL finale (ex. `https://verdea-commandes.vercel.app`). Si vous ne la connaissez pas encore, mettez une valeur provisoire, déployez, puis corrigez-la et **redéployez** (*Deployments → ⋯ → Redeploy*).
+   * `APP_URL` = l'URL finale (ex. `https://eco-kit-commandes.vercel.app`). Si vous ne la connaissez pas encore, mettez une valeur provisoire, déployez, puis corrigez-la et **redéployez** (*Deployments → ⋯ → Redeploy*).
    * Utilisez des secrets **différents** de ceux du développement pour `AUTH_SECRET` et `CRON_SECRET`.
 4. Cliquez sur **Deploy**.
 5. **Région des fonctions** : *Project Settings → Functions → Function Region* → choisissez la région **la plus proche de votre base Supabase** (ex. `fra1` Frankfurt) pour de meilleures performances.
-6. **Nom de domaine** : *Project Settings → Domains* (le cahier des charges cite `verdea-commandes.vercel.app` : renommez le projet Vercel en `verdea-commandes` si le nom est libre).
+6. **Nom de domaine** : *Project Settings → Domains* (le cahier des charges cite `eco-kit-commandes.vercel.app` : renommez le projet Vercel en `eco-kit-commandes` si le nom est libre).
 7. **Tâche planifiée (Cron)** : déjà déclarée dans `vercel.json` (tous les jours à 07:00 UTC → `/api/cron/emails`). Elle relance les e-mails en échec et envoie le **rappel de fermeture** des commandes (48 h avant la date limite). Vercel envoie automatiquement `Authorization: Bearer $CRON_SECRET` : la variable `CRON_SECRET` doit donc exister. Vérification : *Project → Settings → Cron Jobs*.
 8. Si les tables n'existent pas encore côté Supabase (jamais fait en local), lancez **depuis votre ordinateur** (avec le `.env` de production) : `npx prisma db push` puis `npm run db:seed`, puis le SQL de `prisma/rls.sql`.
 
@@ -208,17 +208,27 @@ Exemples courants (vérifiez les conditions et quotas **actuels** chez le fourni
 
 ## 9. Règles métier implémentées
 
-* **Commande publique** : ville d'abord, nom, téléphone, e-mail facultatif, plusieurs packs (type / couleur / taille / quantité), récapitulatif avant validation, numéro unique `VRD-00001`, statut initial *En attente de paiement*, message de confirmation.
-* **Commande par un président** : ville imposée par le compte, origine `PRESIDENT` + identité du président conservée, mêmes règles que la commande publique.
-* **Doublons** : alerte si, pour la **même ville et le même téléphone** dans les 72 h, une commande **identique** existe (ou une autre commande < 10 min). Le doublon **n'est pas bloquant** : l'utilisateur peut « Confirmer quand même ».
-* **Paiements** : plusieurs versements par commande ; un président **enregistre** (statut `PENDING`) mais **ne peut ni confirmer ni rejeter**. Le national / SUPER_ADMIN **confirme** ou **rejette** (commentaire obligatoire au rejet). Un paiement rejeté ou en attente **n'est jamais compté**. Un paiement qui ferait dépasser le montant dû ne peut pas être confirmé.
-* **Statuts** : commande `PENDING_PAYMENT` → `VALIDATED` automatiquement quand les paiements **confirmés** atteignent le **seuil minimum** (*minimum par pack × quantités*) ; `CANCELLED` sur annulation. Situation financière calculée : `UNPAID` / `PARTIALLY_PAID` / `PAID`.
-* **Annulation** : motif obligatoire ; un président ne peut pas annuler une commande qui a des paiements confirmés (le national, si).
-* **Tarifs** : le prix et le seuil sont **figés sur chaque ligne de commande** → modifier les tarifs ne change pas les commandes existantes.
-* **Récapitulatifs fournisseur** : uniquement les commandes **validées**, regroupées par type / couleur / taille ; global (national) ou par ville ; affichage, **Excel**, **PDF**, **copie texte**, date de génération.
-* **Historique** : chaque création / modification / annulation / paiement / décision / tarif / ville / compte / paramètre est journalisé (utilisateur, date, ancienne et nouvelle valeur, motif) – visible dans le détail de chaque commande et dans *Super-admin → Journaux*.
-* **Ouverture / fermeture** : commandes fermées manuellement ou après la date limite → le formulaire public et les commandes des présidents sont bloqués.
-* **Anti-abus** : champ piège anti-robots, limitation de débit (commandes par IP, connexions, demandes d'inscription), validation Zod côté client **et** serveur.
+**Produits (4)** : *Carnet + Stylo* (un seul produit, sans couleur ni taille, **obligatoire** dans toute commande), *Polo*, *T-shirt*, *Pull* (couleur + taille, facultatifs, quantité précise). Prix, caractère obligatoire et « couleur + taille » se règlent dans **Paramètres**.
+
+**Parcours d'une commande**
+
+| Étape | Qui | Statut |
+|---|---|---|
+| 1. Le jeune commande (ville, nom, **WhatsApp avec indicatif pays**, **e-mail**, produits) | Jeune | En attente de paiement |
+| 2. Une fenêtre lui indique le **nom de son président** et le montant à régler : **100 MAD si son total dépasse 100 MAD, sinon le prix réel** (montant modifiable dans Paramètres) | Jeune → Président | |
+| 3. Le président enregistre l'argent reçu puis **valide** la commande | Président | Validée par le président |
+| 4. Le responsable national **valide définitivement** (ou **rejette avec un motif**) | National | Validée / Rejetée |
+| 5. Le national marque la commande **livrée** (par commande ou par ville) | National | Livrée |
+
+* Le jeune est prévenu **par e-mail** à chaque étape (enregistrement, validation, rejet **avec le motif** – rupture de stock, etc. –, livraison auprès de son président).
+* Le **président** est notifié **dans la plateforme (cloche) et par e-mail** : nouvelle commande d'un de ses jeunes, validation, rejet + motif, livraison.
+* Le **national** est notifié quand un président valide une commande.
+* **Profil obligatoire** : un président sans numéro WhatsApp est redirigé vers son profil et ne peut rien gérer tant qu'il ne l'a pas renseigné.
+* **Doublons** : alerte si, pour la même ville et le même numéro, une commande identique existe dans les 72 h (non bloquant).
+* **Récapitulatifs fournisseur** : uniquement les commandes **validées ou livrées** (annulées, rejetées, en attente exclues).
+* **Prix figés** sur chaque ligne : changer un tarif ne modifie pas les commandes existantes.
+* **Historique complet** de chaque action (qui, quand, avant/après, motif).
+* **Anti-abus** : champ piège, limitation de débit, validation côté client et serveur.
 
 ---
 
@@ -227,8 +237,8 @@ Exemples courants (vérifiez les conditions et quotas **actuels** chez le fourni
 | Zone | Routes |
 |---|---|
 | Public | `/commander` · `/confirmation` · `/inscription` · `/login` · `/activer?token=…` |
-| Président | `/president/dashboard` · `/commandes` · `/commandes/nouvelle` · `/commandes/[id]` · `/paiements` · `/rapports` · `/profil` |
-| Responsable national | `/admin/dashboard` · `/commandes` · `/commandes/[id]` · `/paiements` · `/villes` · `/utilisateurs` · `/demandes` · `/rapports` · `/parametres` |
+| Président | `/president/dashboard` · `/commandes` · `/commandes/nouvelle` · `/commandes/[id]` · `/paiements` · `/notifications` · `/rapports` · `/profil` |
+| Responsable national | `/admin/dashboard` · `/commandes` · `/commandes/[id]` · `/paiements` · `/notifications` · `/communication` · `/villes` · `/utilisateurs` · `/demandes` · `/rapports` · `/parametres` |
 | Administrateur technique | `/super-admin/…` : mêmes écrans que le national **+** `/configuration` · `/journaux` · `/emails` (et gestion de **tous** les comptes) |
 | API | `/api/reports/excel` · `/api/reports/pdf` (`?kind=recap|payments&cityId=…`) · `/api/cron/emails` |
 
@@ -248,27 +258,23 @@ Exemples courants (vérifiez les conditions et quotas **actuels** chez le fourni
 
 ## 12. Recette – tests de validation
 
-Reprenez le tableau du §17 du cahier des charges :
-
 | Test | À faire | Attendu |
 |---|---|---|
-| Commande publique | `/commander`, 1 ville + 2 packs | Page de confirmation + n° `VRD-xxxxx` |
-| Plusieurs packs | Ajouter 3 lignes | 3 lignes en base / dans le détail |
-| Commande par président | Connecté président → *Nouvelle commande* | Ville = celle du compte, origine « Président » |
-| Commande sans paiement | Regarder le récapitulatif | Non comptée |
-| Paiement déclaré | Président → détail commande → *Enregistrer un paiement* | Statut « En attente de validation » |
-| Validation par le président | Chercher un bouton Confirmer côté président | Aucun ; l'appel direct à l'action est refusé |
-| Validation nationale | National → *Paiements* → Confirmer | « Confirmé » ; la commande passe à « Validée » si le seuil est atteint |
-| Paiement rejeté | Rejeter avec motif | Exclu des sommes reçues, motif visible du président |
-| Modification de commande | Modifier un article | Entrée dans *Historique* (avant/après) |
-| Annulation | Annuler avec motif | Exclue du récapitulatif |
-| Accès à une autre ville | Président A ouvre l'URL d'une commande de la ville B | 404 |
-| Récapitulatifs | *Rapports* (global et ville) | Quantités conformes, données de la ville seulement pour le président |
-| Exports | Boutons Excel / PDF | Fichiers lisibles |
-| SMTP | Créer un président | E-mail reçu ; ligne « SENT » dans *E-mails* |
-| Fermeture des commandes | *Paramètres* → Fermées | Formulaire public bloqué |
-| Création d'un président | Directement + via demande | Invitation reçue, compte activable |
-| Super Admin | Accès `/super-admin/*` | Accès global et technique |
+| Commande publique | `/commander` : ville, nom, WhatsApp (pays + numéro), e-mail, Carnet + Stylo + 1 polo | Fenêtre avec le **nom du président** et **100 MAD** (total > 100) ; e-mail reçu |
+| Total ≤ 100 MAD | Commander uniquement un carnet + stylo à 100 MAD ou moins | La fenêtre affiche le prix réel |
+| Produit obligatoire | Retirer le Carnet + Stylo | Refus : « obligatoire dans toute commande » |
+| Alerte président | Connecté président | Notification (cloche + e-mail) pour la nouvelle commande |
+| Profil obligatoire | Président sans WhatsApp | Redirigé vers *Profil*, actions refusées |
+| Encaissement | Président → commande → *Enregistrer un paiement reçu* | Paiement « Encaissé » |
+| Validation président | Bouton *Valider* | Statut « Validée par le président » ; le national est notifié |
+| Validation nationale | National → commande → *Valider définitivement* | « Validée » ; e-mail au jeune + notification au président |
+| Rejet | National → *Rejeter* (rupture de stock…) | Motif obligatoire ; e-mail au jeune avec le motif ; président notifié |
+| Livraison | *Marquer comme livrée* (ou livraison groupée par ville) | « Livrée » ; e-mail au jeune |
+| WhatsApp en un clic | Détail d'une commande → boutons verts | WhatsApp s'ouvre avec le message prêt |
+| Relance | National → *Communication* → relance d'une ville | Président notifié (plateforme + e-mail) + lien WhatsApp |
+| Message commun | *Communication* → message avec `{nom}` `{ville}` | Chaque président reçoit sa version personnalisée |
+| Isolation | Président A ouvre une commande de la ville B | 404 |
+| Récapitulatifs | *Rapports* | Seulement validées + livrées ; exports Excel / PDF OK |
 
 ---
 
@@ -278,7 +284,7 @@ Reprenez le tableau du §17 du cahier des charges :
 * Plan Supabase **Pro** : sauvegardes quotidiennes automatiques (recommandé pendant l'opération).
 * Plan **gratuit** : pas de sauvegarde automatique restaurable → faites un export régulier (ex. chaque semaine et avant l'ouverture/fermeture) :
   ```bash
-  pg_dump "<DIRECT_URL>" --no-owner -F c -f verdea-$(date +%F).dump
+  pg_dump "<DIRECT_URL>" --no-owner -F c -f eco-kit-$(date +%F).dump
   ```
 * ⚠️ Un projet Supabase gratuit est **mis en pause après ~1 semaine d'inactivité** : vérifiez qu'il est actif avant l'ouverture des commandes.
 
@@ -349,3 +355,40 @@ npm run db:studio    # interface graphique de la base
 * **Espace connecté** : menu latéral sur ordinateur, barre de navigation défilante sur mobile, page active mise en évidence.
 * **Formulaires** : `ActionForm` n'accepte que des éléments JSX (pas de fonction en `children`, incompatible avec les composants serveur). Les formulaires qui doivent relire leur état (connexion, demande de compte) sont des composants clients dédiés dans `src/components/auth-forms.tsx`.
 * Les animations respectent `prefers-reduced-motion` (désactivées si l'utilisateur le demande).
+
+---
+
+## 17. Mettre à jour une installation existante (version précédente → ECO KIT)
+
+Le schéma de base de données a changé (nouveaux statuts, notifications, produits). **Dans l'ordre**, depuis votre ordinateur avec le `.env` de production :
+
+```bash
+npm install
+npx prisma db push          # ajoute les nouveaux champs/tables (aucune donnée supprimée)
+npm run db:seed             # crée « Carnet + Stylo » et « Polo » + le montant de confirmation (100 MAD). N'écrase rien.
+```
+
+1. **RLS** : dans Supabase → SQL Editor, exécutez `ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;`
+2. **Anciens paiements « en attente »** (ancien fonctionnement) : pour qu'ils comptent comme encaissés, exécutez dans le SQL Editor :
+   `UPDATE payments SET status = 'CONFIRMED' WHERE status = 'PENDING';`
+3. **Nom de l'expéditeur des e-mails** : *Paramètres → Nom de l'expéditeur* (remplacez l'ancien nom par « ECO KIT – JEEAM »).
+4. **Produits** : *Paramètres → Produits et prix* : fixez les **vrais prix** de Carnet + Stylo, Polo, T-shirt, Pull. Désactivez « Pull / T-shirt » en doublon si besoin et vérifiez que seul « Carnet + Stylo » est coché **Obligatoire** et **sans** « Couleur + taille ».
+5. Les anciennes commandes gardent leur numéro (`VRD-…`) ; les nouvelles sont numérotées `EK-00001`…
+6. Redéployez sur Vercel (`git push`). Les sessions sont réinitialisées : chacun doit se reconnecter une fois.
+
+---
+
+## 18. WhatsApp et e-mails : ce qui est automatique et ce qui est en un clic
+
+| | Solution | Coût |
+|---|---|---|
+| **E-mails automatiques** (jeune, président, national) | SMTP, historisés, avec reprise en cas d'échec | Gratuit dans le quota de votre fournisseur |
+| **Notifications dans la plateforme** (cloche) | Intégrées | Gratuit |
+| **WhatsApp en un clic** | Boutons verts : ouvrent **votre** WhatsApp (téléphone ou WhatsApp Web) avec le message **déjà rédigé et personnalisé** ; il reste à appuyer sur « Envoyer » | **Gratuit** |
+| WhatsApp 100 % automatique (envoi sans clic) | Non inclus : l'API officielle WhatsApp Business est **payante** pour les messages envoyés à des personnes qui ne vous ont pas écrit d'abord, et les solutions gratuites non officielles (QR code) violent les conditions de WhatsApp (risque de bannissement du numéro) et ne tournent pas sur Vercel | — |
+
+➡️ Il n'y a **rien à associer** : le responsable national reste connecté à son WhatsApp habituel. Comme le **jeune fournit aussi son e-mail**, il reçoit **automatiquement** tous ses messages par e-mail (confirmation, validation, rejet + motif, livraison).
+
+**Quota d'e-mails** : chaque étape envoie des e-mails (jeune + présidents). Avec 500 e-mails/mois (valeur par défaut), le quota peut être atteint vite : augmentez-le dans *Super-admin → Configuration* et choisissez un fournisseur SMTP adapté (vérifiez ses limites actuelles).
+
+**Si un jour vous voulez l'envoi WhatsApp automatique** : le code est organisé pour brancher l'API officielle (WhatsApp Cloud API) au même endroit que les e-mails (`src/lib/notify.ts`) ; cela demande un compte Meta Business vérifié et des modèles de messages approuvés.

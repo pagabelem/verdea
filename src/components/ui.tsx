@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 
 const ORDER_COLORS: Record<string, string> = {
   PENDING_PAYMENT: "bg-amber-100 text-amber-800",
+  PRESIDENT_VALIDATED: "bg-lagoon-100 text-lagoon-700",
   VALIDATED: "bg-brand-100 text-brand-800",
+  DELIVERED: "bg-indigo-100 text-indigo-700",
+  REJECTED: "bg-red-100 text-red-700",
   CANCELLED: "bg-gray-200 text-gray-600",
 };
 const PAY_COLORS: Record<string, string> = {

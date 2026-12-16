@@ -22,7 +22,10 @@ export async function middleware(req: NextRequest) {
     const home = role === "SUPER_ADMIN" ? "/super-admin/dashboard" : role === "NATIONAL_MANAGER" ? "/admin/dashboard" : "/president/dashboard";
     return NextResponse.redirect(new URL(home, req.url));
   }
-  return NextResponse.next();
+  // Transmet le chemin aux layouts (contrôle du profil obligatoire)
+  const headers = new Headers(req.headers);
+  headers.set("x-pathname", pathname);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = { matcher: ["/president/:path*", "/admin/:path*", "/super-admin/:path*"] };

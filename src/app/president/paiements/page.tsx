@@ -9,15 +9,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const user = await requireUser(["CITY_PRESIDENT"]);
   const { status } = await searchParams;
   const rows = await db.payment.findMany({
-    where: { order: { cityId: user.cityId! }, ...(status && ["PENDING", "CONFIRMED", "REJECTED"].includes(status) ? { status: status as "PENDING" } : {}) },
+    where: { order: { cityId: user.cityId! }, ...(status && ["CONFIRMED", "REJECTED"].includes(status) ? { status: status as "CONFIRMED" } : {}) },
     include: { order: true, method: true, recordedBy: true },
     orderBy: { createdAt: "desc" },
     take: 300,
   });
-  const tabs = [["", "Tous"], ["PENDING", "En attente"], ["CONFIRMED", "Confirmés"], ["REJECTED", "Rejetés"]];
+  const tabs = [["", "Tous"], ["CONFIRMED", "Encaissés"], ["REJECTED", "Annulés"]];
   return (
     <>
-      <PageHeader title="Paiements" subtitle="Pour enregistrer un paiement, ouvrez la commande concernée." actions={<a className="btn-outline" href="/api/reports/excel?kind=payments">Exporter (Excel)</a>} />
+      <PageHeader title="Paiements" subtitle="Pour enregistrer l'argent reçu d'un jeune, ouvrez sa commande." actions={<a className="btn-outline" href="/api/reports/excel?kind=payments">Exporter (Excel)</a>} />
       <div className="mb-3 flex flex-wrap gap-2">
         {tabs.map(([v, l]) => <Link key={v} href={v ? `?status=${v}` : "?"} className={`btn-sm ${(status ?? "") === v ? "btn-primary" : "btn-outline"}`}>{l}</Link>)}
       </div>

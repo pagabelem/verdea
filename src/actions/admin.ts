@@ -11,6 +11,7 @@ import { randomToken, sha256 } from "@/lib/utils";
 import { sendInvite, notifyRequestRejected } from "@/lib/notify";
 import { setSetting, type SettingKey } from "@/lib/settings";
 import { processPending } from "@/lib/email";
+import { e164 } from "@/lib/validators";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const refresh = () => revalidatePath("/", "layout");
@@ -59,10 +60,11 @@ export async function createUser(_: ActionState, fd: FormData): Promise<ActionSt
     if (actor.role !== "SUPER_ADMIN" && role !== "CITY_PRESIDENT") throw new AppError("Vous ne pouvez créer que des présidents de ville.");
     if (!["SUPER_ADMIN", "NATIONAL_MANAGER", "CITY_PRESIDENT"].includes(role)) throw new AppError("Rôle invalide.");
     const name = str(fd, "name"), email = str(fd, "email").toLowerCase(), cityId = str(fd, "cityId");
+    const phone = str(fd, "phone") ? e164.parse(str(fd, "phone")) : null;
     if (name.length < 3) throw new AppError("Nom invalide.");
     if (!/^\S+@\S+\.\S+$/.test(email)) throw new AppError("Adresse e-mail invalide.");
     if (role === "CITY_PRESIDENT" && !(await db.city.findUnique({ where: { id: cityId } }))) throw new AppError("Choisissez une ville.");
-    const user = await db.user.create({ data: { name, email, phone: str(fd, "phone") || null, role, cityId: role === "CITY_PRESIDENT" ? cityId : null } });
+    const user = await db.user.create({ data: { name, email, phone, role, cityId: role === "CITY_PRESIDENT" ? cityId : null } });
     const token = await issueInvite(user.id);
     await audit({ userId: actor.id, action: "USER_CREATED", entity: "User", entityId: user.id, newValue: { email, role, cityId: user.cityId } });
     after(() => sendInvite(email, name, token));
@@ -145,18 +147,19 @@ export async function savePackType(_: ActionState, fd: FormData): Promise<Action
   try {
     const u = await requireUserAction(NATIONAL);
     const id = str(fd, "id"), name = str(fd, "name");
-    const price = money(fd, "price"), minAmount = money(fd, "minAmount");
+    const price = money(fd, "price");
     if (name.length < 2) throw new AppError("Nom invalide.");
-    if (minAmount > price) throw new AppError("Le montant minimum ne peut pas dépasser le prix du pack.");
     const active = str(fd, "active") !== "false";
+    const requiresVariant = fd.get("requiresVariant") === "on";
+    const mandatory = fd.get("mandatory") === "on";
     if (id) {
       const old = await db.packType.findUnique({ where: { id } });
-      await db.packType.update({ where: { id }, data: { name, price, minAmount, active } });
-      await audit({ userId: u.id, action: "CATALOG_UPDATED", entity: "PackType", entityId: id, oldValue: { name: old?.name, price: Number(old?.price), minAmount: Number(old?.minAmount), active: old?.active }, newValue: { name, price, minAmount, active } });
+      await db.packType.update({ where: { id }, data: { name, price, active, requiresVariant, mandatory } });
+      await audit({ userId: u.id, action: "CATALOG_UPDATED", entity: "PackType", entityId: id, oldValue: { name: old?.name, price: Number(old?.price), active: old?.active }, newValue: { name, price, active, requiresVariant, mandatory } });
     } else {
       const count = await db.packType.count();
-      const c = await db.packType.create({ data: { name, price, minAmount, sortOrder: count + 1 } });
-      await audit({ userId: u.id, action: "CATALOG_UPDATED", entity: "PackType", entityId: c.id, newValue: { name, price, minAmount } });
+      const c = await db.packType.create({ data: { name, price, requiresVariant, mandatory, sortOrder: count + 1 } });
+      await audit({ userId: u.id, action: "CATALOG_UPDATED", entity: "PackType", entityId: c.id, newValue: { name, price, requiresVariant, mandatory } });
     }
     refresh();
     return { ok: "Enregistré (les commandes existantes gardent leur ancien prix)." };
@@ -196,7 +199,7 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
   try {
     const u = await requireUserAction(NATIONAL);
     const updates: Partial<Record<SettingKey, string>> = {};
-    const allowed: SettingKey[] = ["ordersOpen", "deadline", "senderName", "extraNotifyEmail", "notifyNationalOnPresidentOrder"];
+    const allowed: SettingKey[] = ["ordersOpen", "deadline", "senderName", "extraNotifyEmail", "depositAmount"];
     for (const k of allowed) if (fd.has(k)) updates[k] = str(fd, k);
     // Le quota d'e-mails est un paramètre technique réservé au SUPER_ADMIN.
     if (fd.has("emailMonthlyQuota")) {
@@ -205,6 +208,7 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
       if (!Number.isInteger(q) || q < 1) throw new AppError("Quota invalide.");
       updates.emailMonthlyQuota = String(q);
     }
+    if (updates.depositAmount !== undefined && (!isFinite(Number(updates.depositAmount)) || Number(updates.depositAmount) < 0)) throw new AppError("Montant de confirmation invalide.");
     if (updates.extraNotifyEmail && !/^\S+@\S+\.\S+$/.test(updates.extraNotifyEmail)) throw new AppError("Adresse e-mail de notification invalide.");
     if (updates.deadline && isNaN(new Date(`${updates.deadline}:00+01:00`).getTime())) throw new AppError("Date limite invalide.");
     for (const [k, v] of Object.entries(updates)) await setSetting(k as SettingKey, v);

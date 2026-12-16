@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "./action-form";
+import { PhoneInput } from "./phone-input";
 import { login, requestPresidentAccount } from "@/actions/auth";
 
 // Composants clients dédiés : ils lisent l'état du formulaire eux-mêmes (aucune fonction passée par un composant serveur)
@@ -51,7 +52,7 @@ export function RequestAccountForm({ cities }: { cities: { id: string; name: str
       <div><label className="label">Nom et prénom *</label><input name="name" required autoComplete="name" className="input" defaultValue={state?.fields?.name} /></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label className="label">Adresse e-mail *</label><input name="email" type="email" required autoComplete="email" className="input" defaultValue={state?.fields?.email} /></div>
-        <div><label className="label">Téléphone *</label><input name="phone" type="tel" required autoComplete="tel" className="input" defaultValue={state?.fields?.phone} /></div>
+        <div><label className="label">Numéro WhatsApp *</label><PhoneInput name="phone" required defaultValue={state?.fields?.phone} /></div>
       </div>
       <div>
         <label className="label">Ville *</label>

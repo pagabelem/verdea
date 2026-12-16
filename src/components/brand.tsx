@@ -18,8 +18,8 @@ export function Wordmark({ href = "/", light = false }: { href?: string; light?:
         <Logo className="h-full w-auto" />
       </span>
       <span className="leading-none">
-        <span className={cn("block font-display text-xl font-extrabold tracking-tight", light ? "text-white" : "text-ink-800")}>VERDÉA</span>
-        <span className={cn("block text-[10px] font-semibold uppercase tracking-[.18em]", light ? "text-white/70" : "text-jeeam-600")}>CEVAA × JEEAM</span>
+        <span className={cn("block font-display text-xl font-extrabold tracking-tight", light ? "text-white" : "text-ink-800")}>ECO KIT</span>
+        <span className={cn("block text-[10px] font-semibold uppercase tracking-[.18em]", light ? "text-white/70" : "text-jeeam-600")}>de la JEEAM</span>
       </span>
     </Link>
   );

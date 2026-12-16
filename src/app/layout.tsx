@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "VERDÉA – Commandes des packs", template: "%s · VERDÉA" },
-  description: "Gestion centralisée des commandes des packs VERDÉA – CEVAA 2026/2027",
+  title: { default: "ECO KIT – Commandes des packs", template: "%s · ECO KIT" },
+  description: "Gestion centralisée des commandes des Eco Kit – CEVAA 2026/2027",
   robots: { index: false, follow: false },
 };
 // Toutes les pages lisent la base de données : rendu dynamique (jamais pré-généré au build).

@@ -1,7 +1,7 @@
 // Compatible Edge (middleware) : aucune dépendance à next/headers.
 import { SignJWT, jwtVerify } from "jose";
 
-export const SESSION_COOKIE = "verdea_session";
+export const SESSION_COOKIE = "ecokit_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 jours
 
 export type SessionPayload = { uid: string; role: string };

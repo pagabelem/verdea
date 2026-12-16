@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { getSettings, depositOf } from "@/lib/settings";
+import { ORDER_STATUSES } from "@/lib/utils";
 import { finance } from "@/lib/finance";
 import { formatDate, formatMAD, ORIGIN_LABEL } from "@/lib/utils";
 import { OrderBadge, FinanceBadge, Empty, TableWrap } from "./ui";
@@ -11,7 +13,7 @@ const PAGE_SIZE = 40;
 export function OrderFilterForm({ filters, cities }: { filters: OrderFilters; cities?: { id: string; name: string }[] }) {
   return (
     <form method="get" className="card mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <input name="q" defaultValue={filters.q} placeholder="N°, nom ou téléphone" className="input sm:col-span-2" />
+      <input name="q" defaultValue={filters.q} placeholder="N°, nom ou WhatsApp" className="input sm:col-span-2" />
       {cities && (
         <select name="city" defaultValue={filters.city ?? ""} className="input">
           <option value="">Toutes les villes</option>
@@ -21,7 +23,10 @@ export function OrderFilterForm({ filters, cities }: { filters: OrderFilters; ci
       <select name="status" defaultValue={filters.status ?? ""} className="input">
         <option value="">Tous les statuts</option>
         <option value="PENDING_PAYMENT">En attente de paiement</option>
+        <option value="PRESIDENT_VALIDATED">Validée par le président</option>
         <option value="VALIDATED">Validée</option>
+        <option value="DELIVERED">Livrée</option>
+        <option value="REJECTED">Rejetée</option>
         <option value="CANCELLED">Annulée</option>
       </select>
       <select name="origin" defaultValue={filters.origin ?? ""} className="input">
@@ -41,7 +46,7 @@ export function OrderFilterForm({ filters, cities }: { filters: OrderFilters; ci
 
 export async function OrdersTable({ base, filters, scopeCityId }: { base: string; filters: OrderFilters; scopeCityId?: string }) {
   const where: Prisma.OrderWhereInput = { ...(scopeCityId ? { cityId: scopeCityId } : filters.city ? { cityId: filters.city } : {}) };
-  if (filters.status && ["PENDING_PAYMENT", "VALIDATED", "CANCELLED"].includes(filters.status)) where.status = filters.status as Prisma.OrderWhereInput["status"];
+  if (filters.status && (ORDER_STATUSES as readonly string[]).includes(filters.status)) where.status = filters.status as Prisma.OrderWhereInput["status"];
   if (filters.origin && ["PUBLIC", "PRESIDENT"].includes(filters.origin)) where.origin = filters.origin as Prisma.OrderWhereInput["origin"];
   if (filters.q) {
     const q = filters.q.trim();
@@ -53,6 +58,7 @@ export async function OrdersTable({ base, filters, scopeCityId }: { base: string
   if (filters.from || filters.to) where.createdAt = createdAt;
 
   const page = Math.max(1, Number(filters.page) || 1);
+  const deposit = depositOf(await getSettings());
   const [rows, count] = await Promise.all([
     db.order.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include: { city: true, items: true, payments: true } }),
     db.order.count({ where }),
@@ -65,10 +71,10 @@ export async function OrdersTable({ base, filters, scopeCityId }: { base: string
     <>
       <TableWrap>
         <table className="tbl">
-          <thead><tr><th>N°</th><th>Date</th><th>Ville</th><th>Commanditaire</th><th>Téléphone</th><th>Packs</th><th>Montant</th><th>Reçu</th><th>Statut</th><th>Paiement</th><th>Origine</th></tr></thead>
+          <thead><tr><th>N°</th><th>Date</th><th>Ville</th><th>Commanditaire</th><th>WhatsApp</th><th>Packs</th><th>Montant</th><th>Reçu</th><th>Statut</th><th>Paiement</th><th>Origine</th></tr></thead>
           <tbody>
             {rows.map((o) => {
-              const f = finance(o);
+              const f = finance(o, deposit);
               return (
                 <tr key={o.id} className="hover:bg-gray-50">
                   <td><Link className="font-medium text-brand-700 hover:underline" href={`${base}/commandes/${o.id}`}>{o.orderNumber}</Link></td>

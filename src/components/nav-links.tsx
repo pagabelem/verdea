@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "./icons";
 import { cn } from "@/lib/utils";
 
-export type NavItem = { href: string; label: string; icon: string };
+export type NavItem = { href: string; label: string; icon: string; badge?: number };
 
 export function NavLinks({ items, variant }: { items: NavItem[]; variant: "side" | "top" }) {
   const path = usePathname();
@@ -30,6 +30,7 @@ export function NavLinks({ items, variant }: { items: NavItem[]; variant: "side"
           >
             <Icon name={i.icon} className={cn("h-[18px] w-[18px]", active && variant === "side" && "text-jeeam-600")} />
             {i.label}
+            {!!i.badge && <span className="ml-auto inline-flex min-w-[1.35rem] justify-center rounded-full bg-jeeam-500 px-1.5 py-0.5 text-[11px] font-bold text-white animate-pop">{i.badge > 99 ? "99+" : i.badge}</span>}
           </Link>
         );
       })}

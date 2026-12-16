@@ -1,17 +1,19 @@
 import type { AuthUser } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/utils";
 import { logout } from "@/actions/auth";
+import { unreadCount } from "@/lib/notifications";
 import { Wordmark } from "./brand";
 import { Icon } from "./icons";
 import { NavLinks, type NavItem } from "./nav-links";
 
-export function navFor(role: AuthUser["role"]): NavItem[] {
+export function navFor(role: AuthUser["role"], unread = 0): NavItem[] {
   if (role === "CITY_PRESIDENT") {
     return [
       { href: "/president/dashboard", label: "Tableau de bord", icon: "dashboard" },
       { href: "/president/commandes", label: "Commandes", icon: "orders" },
       { href: "/president/commandes/nouvelle", label: "Nouvelle commande", icon: "plus" },
       { href: "/president/paiements", label: "Paiements", icon: "pay" },
+      { href: "/president/notifications", label: "Notifications", icon: "bell", badge: unread },
       { href: "/president/rapports", label: "Rapports", icon: "chart" },
       { href: "/president/profil", label: "Profil", icon: "user" },
     ];
@@ -21,6 +23,8 @@ export function navFor(role: AuthUser["role"]): NavItem[] {
     { href: `${b}/dashboard`, label: "Tableau de bord", icon: "dashboard" },
     { href: `${b}/commandes`, label: "Commandes", icon: "orders" },
     { href: `${b}/paiements`, label: "Paiements", icon: "pay" },
+    { href: `${b}/notifications`, label: "Notifications", icon: "bell", badge: unread },
+    { href: `${b}/communication`, label: "Communication", icon: "megaphone" },
     { href: `${b}/villes`, label: "Villes", icon: "city" },
     { href: `${b}/utilisateurs`, label: "Utilisateurs", icon: "users" },
     { href: `${b}/demandes`, label: "Demandes", icon: "inbox" },
@@ -50,8 +54,8 @@ function UserCard({ user }: { user: AuthUser }) {
   );
 }
 
-export function AppShell({ user, children }: { user: AuthUser; children: React.ReactNode }) {
-  const items = navFor(user.role);
+export async function AppShell({ user, children }: { user: AuthUser; children: React.ReactNode }) {
+  const items = navFor(user.role, await unreadCount(user.id));
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[17rem_1fr]">
       {/* Menu latéral (ordinateur) */}

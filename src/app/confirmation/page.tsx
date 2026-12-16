@@ -19,7 +19,7 @@ export default async function ConfirmationPage({ searchParams }: { searchParams:
               <p className="font-display text-3xl font-extrabold text-jeeam-600">{n}</p>
             </div>
           )}
-          <p className="mt-5 text-ink-700">Votre commande VERDÉA a bien été enregistrée{c ? <> pour la ville de <b>{c}</b></> : ""}. Elle sera prise en compte après vérification et validation du paiement.</p>
+          <p className="mt-5 text-ink-700">Votre commande ECO KIT a bien été enregistrée{c ? <> pour la ville de <b>{c}</b></> : ""}. Pour la finaliser, réglez le montant de confirmation auprès de votre président de ville.</p>
           <p className="mt-2 text-sm text-ink-700/70">Conservez ce numéro et rapprochez-vous du président de votre ville pour effectuer le paiement.</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start"><Link href="/commander" className="btn-red">Passer une autre commande</Link><Link href="/" className="btn-outline">Retour à l&apos;accueil</Link></div>
         </div>

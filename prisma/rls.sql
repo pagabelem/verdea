@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════
--- VERDÉA – Row Level Security (à exécuter UNE FOIS dans Supabase > SQL Editor,
+-- ECO KIT – Row Level Security (à exécuter UNE FOIS dans Supabase > SQL Editor,
 -- après `npx prisma db push`)
 --
 -- L'application accède à la base uniquement via Prisma (rôle "postgres", qui
@@ -22,6 +22,7 @@ ALTER TABLE public.audit_logs         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.president_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_logs         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.rate_limits        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications      ENABLE ROW LEVEL SECURITY;
 
 -- Vérification : toutes les lignes doivent afficher rowsecurity = true
 -- SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' ORDER BY 1;

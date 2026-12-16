@@ -4,6 +4,7 @@ import { ROLE_LABEL, formatDate } from "@/lib/utils";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { createUser, updateUser, resendInvite } from "@/actions/admin";
 import { PageHeader, TableWrap } from "@/components/ui";
+import { PhoneInput } from "@/components/phone-input";
 
 export default async function Page() {
   const me = await requireUser(NATIONAL);
@@ -20,7 +21,7 @@ export default async function Page() {
         <ActionForm action={createUser} className="mt-4 grid gap-3 sm:grid-cols-2">
           <div><label className="label">Nom et prénom *</label><input name="name" required className="input" /></div>
           <div><label className="label">E-mail *</label><input name="email" type="email" required className="input" /></div>
-          <div><label className="label">Téléphone</label><input name="phone" className="input" /></div>
+          <div><label className="label">Numéro WhatsApp</label><PhoneInput name="phone" /></div>
           {sa && (
             <div><label className="label">Rôle</label>
               <select name="role" className="input" defaultValue="CITY_PRESIDENT"><option value="CITY_PRESIDENT">Président de ville</option><option value="NATIONAL_MANAGER">Responsable national</option><option value="SUPER_ADMIN">Administrateur technique</option></select>

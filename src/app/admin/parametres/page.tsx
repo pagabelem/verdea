@@ -36,21 +36,22 @@ export default async function Page() {
           <div><label className="label">Date limite (heure du Maroc)</label><input type="datetime-local" name="deadline" defaultValue={s.deadline} className="input" /><p className="mt-1 text-xs text-gray-500">Laisser vide pour aucune date limite.</p></div>
           <div><label className="label">Nom de l'expéditeur des e-mails</label><input name="senderName" defaultValue={s.senderName} className="input" /></div>
           <div><label className="label">E-mail de notification supplémentaire</label><input name="extraNotifyEmail" type="email" defaultValue={s.extraNotifyEmail} className="input" /></div>
-          <div><label className="label">Prévenir le national pour les commandes saisies par un président</label><select name="notifyNationalOnPresidentOrder" defaultValue={s.notifyNationalOnPresidentOrder} className="input"><option value="true">Oui</option><option value="false">Non</option></select></div>
+          <div><label className="label">Montant à régler pour confirmer une commande (MAD)</label><input name="depositAmount" type="number" min="0" step="1" defaultValue={s.depositAmount} className="input" /><p className="mt-1 text-xs text-gray-500">Si le total d&apos;un jeune dépasse ce montant, il verse ce montant à son président pour confirmer ; sinon, il verse le total.</p></div>
           <div className="flex items-end"><SubmitButton>Enregistrer</SubmitButton></div>
         </ActionForm>
       </section>
 
       <section className="card">
-        <h2 className="mb-1">Types de packs, prix et montant minimum</h2>
-        <p className="mb-3 text-sm text-gray-600">Le montant minimum s'applique <b>par pack commandé</b>. Les modifications de tarifs ne changent pas les commandes déjà enregistrées.</p>
+        <h2 className="mb-1">Produits et prix</h2>
+        <p className="mb-3 text-sm text-gray-600">Les 4 produits : <b>Carnet + Stylo</b> (toujours ensemble, sans couleur ni taille), <b>Polo</b>, <b>T-shirt</b>, <b>Pull</b>. Les modifications de prix ne changent pas les commandes déjà enregistrées.</p>
         <div className="space-y-2">
           {packs.map((p) => (
             <ActionForm key={p.id} action={savePackType} className="flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={p.id} />
               <div><label className="label">Nom</label><input name="name" defaultValue={p.name} required className="input !w-36 !py-1" /></div>
               <div><label className="label">Prix (MAD)</label><input name="price" type="number" step="0.01" min="0" defaultValue={num(p.price)} required className="input !w-28 !py-1" /></div>
-              <div><label className="label">Minimum / pack</label><input name="minAmount" type="number" step="0.01" min="0" defaultValue={num(p.minAmount)} required className="input !w-28 !py-1" /></div>
+              <label className="flex items-center gap-1.5 pb-2 text-xs"><input type="checkbox" name="requiresVariant" defaultChecked={p.requiresVariant} /> Couleur + taille</label>
+              <label className="flex items-center gap-1.5 pb-2 text-xs"><input type="checkbox" name="mandatory" defaultChecked={p.mandatory} /> Obligatoire</label>
               <select name="active" defaultValue={String(p.active)} className="input !w-auto !py-1 text-xs"><option value="true">Actif</option><option value="false">Désactivé</option></select>
               <SubmitButton className="btn-outline btn-sm" pendingText="…">Enregistrer</SubmitButton>
             </ActionForm>
@@ -58,7 +59,8 @@ export default async function Page() {
           <ActionForm action={savePackType} className="flex flex-wrap items-end gap-2 border-t pt-3">
             <div><label className="label">Nouveau type</label><input name="name" required className="input !w-36 !py-1" /></div>
             <div><label className="label">Prix</label><input name="price" type="number" step="0.01" min="0" required className="input !w-28 !py-1" /></div>
-            <div><label className="label">Minimum / pack</label><input name="minAmount" type="number" step="0.01" min="0" required className="input !w-28 !py-1" /></div>
+            <label className="flex items-center gap-1.5 pb-2 text-xs"><input type="checkbox" name="requiresVariant" defaultChecked /> Couleur + taille</label>
+            <label className="flex items-center gap-1.5 pb-2 text-xs"><input type="checkbox" name="mandatory" /> Obligatoire</label>
             <SubmitButton className="btn-outline btn-sm" pendingText="…">Ajouter</SubmitButton>
           </ActionForm>
         </div>

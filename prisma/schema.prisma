@@ -1,4 +1,4 @@
-// VERDÉA – schéma de base de données (PostgreSQL / Supabase)
+// ECO KIT – schéma de base de données (PostgreSQL / Supabase)
 
 generator client {
   provider = "prisma-client-js"
@@ -22,8 +22,11 @@ enum OrderOrigin {
 }
 
 enum OrderStatus {
-  PENDING_PAYMENT
-  VALIDATED
+  PENDING_PAYMENT      // en attente de paiement (auprès du président)
+  PRESIDENT_VALIDATED  // validée par le président, en attente de la validation nationale
+  VALIDATED            // validée définitivement par le responsable national
+  REJECTED             // rejetée par le responsable national (motif obligatoire)
+  DELIVERED            // livrée auprès du président
   CANCELLED
 }
 
@@ -79,6 +82,7 @@ model User {
   recordedPayments  Payment[] @relation("PaymentRecorder")
   validatedPayments Payment[] @relation("PaymentValidator")
   auditLogs         AuditLog[]
+  notifications     Notification[]
   reviewedRequests  PresidentRequest[]
 
   @@index([role])
@@ -90,7 +94,9 @@ model PackType {
   id         String  @id @default(cuid())
   name       String  @unique
   price      Decimal @db.Decimal(10, 2) // prix unitaire du pack (MAD)
-  minAmount  Decimal @db.Decimal(10, 2) // montant minimum à payer par pack pour valider
+  minAmount  Decimal @default(0) @db.Decimal(10, 2) // OBSOLÈTE : remplacé par le montant de confirmation global (Paramètres)
+  requiresVariant Boolean @default(true) // true = couleur et taille obligatoires (textile) ; false = carnet + stylo
+  mandatory  Boolean @default(false)     // true = doit figurer dans toute commande
   active     Boolean @default(true)
   sortOrder  Int     @default(0)
   items      OrderItem[]
@@ -142,6 +148,10 @@ model Order {
   status       OrderStatus @default(PENDING_PAYMENT)
   cancelReason String?
   cancelledAt  DateTime?
+  rejectReason         String?
+  presidentValidatedAt DateTime?
+  validatedAt          DateTime?
+  deliveredAt          DateTime?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
@@ -160,16 +170,16 @@ model OrderItem {
   id            String  @id @default(cuid())
   orderId       String
   packTypeId    String
-  colorId       String
-  sizeId        String
+  colorId       String?
+  sizeId        String?
   quantity      Int
   unitPrice     Decimal @db.Decimal(10, 2) // prix figé au moment de la commande
-  minUnitAmount Decimal @db.Decimal(10, 2) // seuil figé au moment de la commande
+  minUnitAmount Decimal @default(0) @db.Decimal(10, 2) // OBSOLÈTE
 
   order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   packType PackType @relation(fields: [packTypeId], references: [id])
-  color    Color    @relation(fields: [colorId], references: [id])
-  size     Size     @relation(fields: [sizeId], references: [id])
+  color    Color?   @relation(fields: [colorId], references: [id])
+  size     Size?    @relation(fields: [sizeId], references: [id])
 
   @@index([orderId])
   @@index([packTypeId, colorId, sizeId])
@@ -272,4 +282,20 @@ model RateLimit {
   windowStart DateTime
 
   @@map("rate_limits")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String    @db.Text
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+  @@map("notifications")
 }

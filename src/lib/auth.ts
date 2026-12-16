@@ -38,11 +38,13 @@ export async function requireUser(roles?: Role[]): Promise<AuthUser> {
 }
 
 /** Pour les Server Actions / routes API : lève une erreur au lieu de rediriger. */
-export async function requireUserAction(roles?: Role[]): Promise<AuthUser> {
+export async function requireUserAction(roles?: Role[], opts?: { allowIncompleteProfile?: boolean }): Promise<AuthUser> {
   const u = await getCurrentUser();
   if (!u) throw new ForbiddenError("Session expirée. Veuillez vous reconnecter.");
   if (roles && !roles.includes(u.role)) throw new ForbiddenError();
   if (u.role === "CITY_PRESIDENT" && !u.cityId) throw new ForbiddenError("Aucune ville n'est associée à votre compte.");
+  // Un président doit avoir renseigné son numéro WhatsApp avant de gérer quoi que ce soit.
+  if (u.role === "CITY_PRESIDENT" && !u.phone && !opts?.allowIncompleteProfile) throw new ForbiddenError("Complétez d'abord votre profil : ajoutez votre numéro WhatsApp.");
   return u;
 }
 

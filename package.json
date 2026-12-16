@@ -1,8 +1,8 @@
 {
-  "name": "verdea",
+  "name": "eco-kit",
   "version": "1.0.0",
   "private": true,
-  "description": "VERDÉA – Gestion des commandes des packs (CEVAA 2026/2027)",
+  "description": "ECO KIT – Gestion des commandes des packs (CEVAA 2026/2027)",
   "engines": { "node": ">=20" },
   "scripts": {
     "dev": "next dev",

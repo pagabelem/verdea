@@ -20,7 +20,13 @@ async function main() {
 
   for (const name of ["Meknès", "Rabat", "Casablanca"]) await db.city.upsert({ where: { name }, update: {}, create: { name } });
 
-  const packs = [{ name: "Pull", price: 150, minAmount: 100, sortOrder: 1 }, { name: "T-shirt", price: 100, minAmount: 70, sortOrder: 2 }];
+  // 4 produits. PRIX D'EXEMPLE à remplacer dans Paramètres. Le carnet et le stylo sont un seul produit, obligatoire.
+  const packs = [
+    { name: "Carnet + Stylo", price: 100, requiresVariant: false, mandatory: true, sortOrder: 1 },
+    { name: "Polo", price: 120, requiresVariant: true, mandatory: false, sortOrder: 2 },
+    { name: "T-shirt", price: 100, requiresVariant: true, mandatory: false, sortOrder: 3 },
+    { name: "Pull", price: 150, requiresVariant: true, mandatory: false, sortOrder: 4 },
+  ];
   for (const p of packs) await db.packType.upsert({ where: { name: p.name }, update: {}, create: p });
 
   const colors = [{ name: "Vert", hex: "#15803d", sortOrder: 1 }, { name: "Bleu", hex: "#1d4ed8", sortOrder: 2 }];
@@ -30,7 +36,7 @@ async function main() {
 
   for (const [i, name] of ["Espèces", "Virement bancaire", "Paiement mobile"].entries()) await db.paymentMethod.upsert({ where: { name }, update: {}, create: { name, sortOrder: i + 1 } });
 
-  const defaults: Record<string, string> = { ordersOpen: "true", deadline: "", senderName: "VERDÉA – CEVAA", extraNotifyEmail: "", notifyNationalOnPresidentOrder: "true", emailMonthlyQuota: "500" };
+  const defaults: Record<string, string> = { ordersOpen: "true", deadline: "", senderName: "ECO KIT – JEEAM", extraNotifyEmail: "", emailMonthlyQuota: "500", depositAmount: "100" };
   for (const [key, value] of Object.entries(defaults)) await db.setting.upsert({ where: { key }, update: {}, create: { key, value } });
   console.log("✔ Catalogue et paramètres initialisés");
 }

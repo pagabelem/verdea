@@ -60,3 +60,16 @@ html { scroll-behavior: smooth; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+@keyframes confetti {
+  0% { opacity: 1; transform: translateY(-20px) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(520px) rotate(720deg); }
+}
+
+@keyframes rise {
+  0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+  10% { opacity: .55; }
+  90% { opacity: .55; }
+  100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+}
+@keyframes drawline { from { transform: scaleX(0); } to { transform: scaleX(1); } }

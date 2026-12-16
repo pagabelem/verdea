@@ -90,7 +90,7 @@ export function emailLayout(title: string, bodyHtml: string, cta?: { label: stri
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:12px;overflow:hidden">
-<tr><td style="background:#15803d;color:#fff;padding:18px 24px;font-size:20px;font-weight:bold">VERDÉA</td></tr>
+<tr><td style="background:#15803d;color:#fff;padding:18px 24px;font-size:20px;font-weight:bold">ECO KIT</td></tr>
 <tr><td style="padding:24px;font-size:15px;line-height:1.6"><h2 style="margin:0 0 12px;font-size:18px">${title}</h2>${bodyHtml}
 ${cta ? `<p style="margin:24px 0"><a href="${cta.url}" style="background:#15803d;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">${cta.label}</a></p>` : ""}
 </td></tr><tr><td style="padding:14px 24px;font-size:12px;color:#6b7280;background:#f9fafb">Message automatique – projet CEVAA 2026/2027. Merci de ne pas répondre à cet e-mail.</td></tr>

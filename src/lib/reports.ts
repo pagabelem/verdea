@@ -19,21 +19,22 @@ export type Recap = {
 
 /** Récapitulatif fournisseur : UNIQUEMENT les commandes VALIDÉES (annulées et non validées exclues). */
 export async function getRecap(cityId?: string): Promise<Recap> {
-  const where = { order: { status: "VALIDATED" as const, ...(cityId ? { cityId } : {}) } };
+  const FINAL = ["VALIDATED", "DELIVERED"] as ("VALIDATED" | "DELIVERED")[];
+  const where = { order: { status: { in: FINAL }, ...(cityId ? { cityId } : {}) } };
   const [groups, packs, colors, sizes, validatedOrders, pendingOrders, city] = await Promise.all([
     db.orderItem.groupBy({ by: ["packTypeId", "colorId", "sizeId"], where, _sum: { quantity: true } }),
     db.packType.findMany(), db.color.findMany(), db.size.findMany(),
-    db.order.count({ where: { status: "VALIDATED", ...(cityId ? { cityId } : {}) } }),
-    db.order.count({ where: { status: "PENDING_PAYMENT", ...(cityId ? { cityId } : {}) } }),
+    db.order.count({ where: { status: { in: FINAL }, ...(cityId ? { cityId } : {}) } }),
+    db.order.count({ where: { status: { in: ["PENDING_PAYMENT", "PRESIDENT_VALIDATED"] }, ...(cityId ? { cityId } : {}) } }),
     cityId ? db.city.findUnique({ where: { id: cityId } }) : null,
   ]);
   const P = new Map(packs.map((x) => [x.id, x])), C = new Map(colors.map((x) => [x.id, x])), S = new Map(sizes.map((x) => [x.id, x]));
   const rows = groups
     .map((g) => ({
-      pack: P.get(g.packTypeId)!, color: C.get(g.colorId)!, size: S.get(g.sizeId)!, quantity: g._sum.quantity ?? 0,
+      pack: P.get(g.packTypeId)!, color: g.colorId ? C.get(g.colorId) : undefined, size: g.sizeId ? S.get(g.sizeId) : undefined, quantity: g._sum.quantity ?? 0,
     }))
-    .sort((a, b) => a.pack.sortOrder - b.pack.sortOrder || a.color.sortOrder - b.color.sortOrder || a.size.sortOrder - b.size.sortOrder)
-    .map((r) => ({ pack: r.pack.name, color: r.color.name, size: r.size.name, quantity: r.quantity }));
+    .sort((a, b) => a.pack.sortOrder - b.pack.sortOrder || (a.color?.sortOrder ?? 0) - (b.color?.sortOrder ?? 0) || (a.size?.sortOrder ?? 0) - (b.size?.sortOrder ?? 0))
+    .map((r) => ({ pack: r.pack.name, color: r.color?.name ?? "—", size: r.size?.name ?? "—", quantity: r.quantity }));
 
   const agg = (key: "pack" | "color" | "size") => {
     const m = new Map<string, number>();
@@ -51,21 +52,21 @@ export async function getRecap(cityId?: string): Promise<Recap> {
 /** Détail par ville (rapport global). */
 export async function getRecapByCity() {
   const items = await db.orderItem.findMany({
-    where: { order: { status: "VALIDATED" } },
+    where: { order: { status: { in: ["VALIDATED", "DELIVERED"] } } },
     select: { quantity: true, packType: { select: { name: true, sortOrder: true } }, color: { select: { name: true, sortOrder: true } }, size: { select: { name: true, sortOrder: true } }, order: { select: { city: { select: { name: true } } } } },
   });
   const m = new Map<string, { city: string; pack: string; color: string; size: string; quantity: number; k: number[] }>();
   for (const i of items) {
-    const key = [i.order.city.name, i.packType.name, i.color.name, i.size.name].join("|");
+    const key = [i.order.city.name, i.packType.name, i.color?.name ?? "—", i.size?.name ?? "—"].join("|");
     const cur = m.get(key);
     if (cur) cur.quantity += i.quantity;
-    else m.set(key, { city: i.order.city.name, pack: i.packType.name, color: i.color.name, size: i.size.name, quantity: i.quantity, k: [i.packType.sortOrder, i.color.sortOrder, i.size.sortOrder] });
+    else m.set(key, { city: i.order.city.name, pack: i.packType.name, color: i.color?.name ?? "—", size: i.size?.name ?? "—", quantity: i.quantity, k: [i.packType.sortOrder, i.color?.sortOrder ?? 0, i.size?.sortOrder ?? 0] });
   }
   return [...m.values()].sort((a, b) => a.city.localeCompare(b.city) || a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2]);
 }
 
 export const recapToText = (r: Recap) =>
-  [`VERDÉA – ${r.scopeLabel}`, `Généré le ${r.generatedAt.toLocaleString("fr-FR", { timeZone: "Africa/Casablanca" })}`, "", ...r.rows.map((x) => `${x.pack} | ${x.color} | ${x.size} : ${x.quantity}`), "", `TOTAL : ${r.total} packs`].join("\n");
+  [`ECO KIT – ${r.scopeLabel}`, `Généré le ${r.generatedAt.toLocaleString("fr-FR", { timeZone: "Africa/Casablanca" })}`, "", ...r.rows.map((x) => `${x.pack} | ${x.color} | ${x.size} : ${x.quantity}`), "", `TOTAL : ${r.total} packs`].join("\n");
 
 const fmtDate = (d: Date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(d);
 const pdfSafe = (s: string) => s.replace(/[\u00a0\u202f]/g, " ").replace(/[’‘]/g, "'");
@@ -78,9 +79,9 @@ function styleHeader(row: ExcelJS.Row) {
 
 export async function recapToExcel(r: Recap, byCity?: Awaited<ReturnType<typeof getRecapByCity>>) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "VERDÉA";
+  wb.creator = "ECO KIT";
   const ws = wb.addWorksheet("Récapitulatif");
-  ws.addRow([`VERDÉA – ${r.scopeLabel}`]).font = { bold: true, size: 14 };
+  ws.addRow([`ECO KIT – ${r.scopeLabel}`]).font = { bold: true, size: 14 };
   ws.addRow([`Généré le ${fmtDate(r.generatedAt)} – commandes validées uniquement (${r.validatedOrders})`]);
   ws.addRow([]);
   styleHeader(ws.addRow(["Type de pack", "Couleur", "Taille", "Quantité"]));
@@ -114,8 +115,8 @@ export async function paymentsExcel(cityId?: string) {
   });
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Paiements");
-  styleHeader(ws.addRow(["Commande", "Ville", "Commanditaire", "Téléphone", "Montant (MAD)", "Mode", "Date paiement", "Référence", "Statut", "Enregistré par", "Validé par", "Date validation", "Commentaire"]));
-  const st: Record<string, string> = { PENDING: "En attente", CONFIRMED: "Confirmé", REJECTED: "Rejeté" };
+  styleHeader(ws.addRow(["Commande", "Ville", "Commanditaire", "Téléphone", "Montant (MAD)", "Mode", "Date paiement", "Référence", "Statut", "Encaissé par", "Annulé par", "Date annulation", "Commentaire"]));
+  const st: Record<string, string> = { PENDING: "En attente", CONFIRMED: "Encaissé", REJECTED: "Annulé" };
   rows.forEach((p) =>
     ws.addRow([p.order.orderNumber, p.order.city.name, p.order.customerName, p.order.phone, num(p.amount), p.method.name, fmtDate(p.paidAt), p.reference ?? "", st[p.status], p.recordedBy.name, p.validatedBy?.name ?? "", p.validatedAt ? fmtDate(p.validatedAt) : "", p.comment ?? ""]),
   );
@@ -128,7 +129,7 @@ export function recapToPdf(r: Recap): Buffer {
   const doc = new jsPDF();
   doc.setFontSize(18);
   doc.setTextColor(21, 128, 61);
-  doc.text("VERDEA - Recapitulatif fournisseur", 14, 18);
+  doc.text("ECO KIT - Recapitulatif fournisseur", 14, 18);
   doc.setFontSize(11);
   doc.setTextColor(40);
   doc.text(pdfSafe(r.scopeLabel), 14, 26);

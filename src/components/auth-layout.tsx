@@ -15,7 +15,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
         </div>
         <div>
           <p className="font-display text-4xl font-bold leading-tight">Habitons autrement <span className="italic text-lagoon-300">la création.</span></p>
-          <p className="mt-3 max-w-md text-white/70">Plateforme de gestion des commandes des packs VERDÉA · CEVAA 2026/2027</p>
+          <p className="mt-3 max-w-md text-white/70">Plateforme de gestion des commandes des Eco Kit · CEVAA 2026/2027</p>
         </div>
       </aside>
 

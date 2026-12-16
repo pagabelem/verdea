@@ -3,7 +3,8 @@ import { db } from "./db";
 export const SETTING_DEFAULTS = {
   ordersOpen: "true",
   deadline: "", // ISO local "YYYY-MM-DDTHH:mm" (heure du Maroc) ou vide
-  senderName: "VERDÉA – CEVAA",
+  senderName: "ECO KIT – JEEAM",
+  depositAmount: "100", // montant à régler pour confirmer une commande (MAD)
   extraNotifyEmail: "", // e-mail supplémentaire pour les notifications nationales
   notifyNationalOnPresidentOrder: "true",
   emailMonthlyQuota: "500",
@@ -30,6 +31,8 @@ export function deadlineDate(s: Settings): Date | null {
   const d = new Date(`${s.deadline}:00+01:00`);
   return isNaN(d.getTime()) ? null : d;
 }
+
+export const depositOf = (s: Settings) => Math.max(0, Number(s.depositAmount) || 0);
 
 export function ordersAreOpen(s: Settings, now = new Date()) {
   if (s.ordersOpen !== "true") return { open: false, reason: "Les commandes sont actuellement fermées." };

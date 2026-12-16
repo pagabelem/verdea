@@ -11,7 +11,7 @@ import { requireUserAction, homeFor } from "@/lib/auth";
 import { createSession, destroySession } from "@/lib/session";
 import { fail, AppError, type ActionState } from "@/lib/errors";
 import { rateLimit } from "@/lib/ratelimit";
-import { passwordSchema } from "@/lib/validators";
+import { passwordSchema, e164 } from "@/lib/validators";
 import { sha256 } from "@/lib/utils";
 import { notifyPresidentRequest } from "@/lib/notify";
 
@@ -73,7 +73,7 @@ export async function requestPresidentAccount(_: ActionState, fd: FormData): Pro
     const cityId = str(fd, "cityId");
     if (fields.name.length < 3) throw new AppError("Nom et prénom obligatoires.");
     if (!/^\S+@\S+\.\S+$/.test(fields.email)) throw new AppError("Adresse e-mail invalide.");
-    if (!/^\+?[0-9\s.\-()]{8,20}$/.test(fields.phone)) throw new AppError("Numéro de téléphone invalide.");
+    e164.parse(fields.phone);
     if (!(await rateLimit(`request:${await clientIp()}`, 5, 3600))) throw new AppError("Trop de demandes. Réessayez plus tard.");
     const city = await db.city.findUnique({ where: { id: cityId } });
     if (!city?.active) throw new AppError("Choisissez une ville valide.");
@@ -90,10 +90,11 @@ export async function requestPresidentAccount(_: ActionState, fd: FormData): Pro
 
 export async function updateProfile(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
-    const u = await requireUserAction();
+    const u = await requireUserAction(undefined, { allowIncompleteProfile: true });
     const name = str(fd, "name");
     if (name.length < 3) throw new AppError("Nom invalide.");
-    await db.user.update({ where: { id: u.id }, data: { name, phone: str(fd, "phone") || null } });
+    const phone = e164.parse(str(fd, "phone"));
+    await db.user.update({ where: { id: u.id }, data: { name, phone } });
     revalidatePath("/", "layout");
     return { ok: "Profil mis à jour." };
   } catch (e) {
@@ -103,7 +104,7 @@ export async function updateProfile(_: ActionState, fd: FormData): Promise<Actio
 
 export async function changePassword(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
-    const u = await requireUserAction();
+    const u = await requireUserAction(undefined, { allowIncompleteProfile: true });
     const current = String(fd.get("current") ?? "");
     const next = String(fd.get("password") ?? "");
     if (next !== String(fd.get("confirm") ?? "")) throw new AppError("Les mots de passe ne correspondent pas.");

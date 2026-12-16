@@ -23,17 +23,17 @@ export async function GET(req: Request, ctx: { params: Promise<{ format: string 
   if (kind === "payments") {
     if (format !== "excel") return NextResponse.json({ error: "Format non supporté" }, { status: 400 });
     const buf = await paymentsExcel(cityId);
-    return new Response(new Uint8Array(buf), { headers: { "Content-Type": XLSX, "Content-Disposition": `attachment; filename="verdea-paiements-${scope}-${stamp}.xlsx"` } });
+    return new Response(new Uint8Array(buf), { headers: { "Content-Type": XLSX, "Content-Disposition": `attachment; filename="eco-kit-paiements-${scope}-${stamp}.xlsx"` } });
   }
 
   const recap = await getRecap(cityId);
   if (format === "excel") {
     const buf = await recapToExcel(recap, cityId ? undefined : await getRecapByCity());
-    return new Response(new Uint8Array(buf), { headers: { "Content-Type": XLSX, "Content-Disposition": `attachment; filename="verdea-recap-${scope}-${stamp}.xlsx"` } });
+    return new Response(new Uint8Array(buf), { headers: { "Content-Type": XLSX, "Content-Disposition": `attachment; filename="eco-kit-recap-${scope}-${stamp}.xlsx"` } });
   }
   if (format === "pdf") {
     const buf = recapToPdf(recap);
-    return new Response(new Uint8Array(buf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="verdea-recap-${scope}-${stamp}.pdf"` } });
+    return new Response(new Uint8Array(buf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="eco-kit-recap-${scope}-${stamp}.pdf"` } });
   }
   return NextResponse.json({ error: "Format non supporté" }, { status: 400 });
 }
