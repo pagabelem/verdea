@@ -43,7 +43,7 @@ export default async function Page() {
 
       <section className="card">
         <h2 className="mb-1">Produits et prix</h2>
-        <p className="mb-3 text-sm text-gray-600">Les 4 produits : <b>Carnet + Stylo</b> (toujours ensemble, sans couleur ni taille), <b>Polo</b>, <b>T-shirt</b>, <b>Pull</b>. Les modifications de prix ne changent pas les commandes déjà enregistrées.</p>
+        <p className="mb-3 text-sm text-gray-600">Les 5 produits : <b>Carnet</b> et <b>Stylo</b> (sans couleur ni taille), <b>Polo</b>, <b>T-shirt</b>, <b>Pull</b> (couleur + taille). Un kit valide exige au moins 1 carnet, 1 stylo et 1 vêtement : les produits sont reconnus par leur nom (« carnet », « stylo »), ne les renommez pas autrement. Les modifications de prix ne changent pas les commandes déjà enregistrées.</p>
         <div className="space-y-2">
           {packs.map((p) => (
             <ActionForm key={p.id} action={savePackType} className="flex flex-wrap items-end gap-2">

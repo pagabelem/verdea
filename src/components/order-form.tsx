@@ -9,6 +9,9 @@ import { submitPublicOrder, createPresidentOrder, updateOrder, type OrderSuccess
 import { formatMAD } from "@/lib/utils";
 import { PhoneInput } from "./phone-input";
 import { OrderSuccessModal } from "./success-modal";
+import { KitRulesModal } from "./kit-rules-modal";
+import { kindsOf, kitStatus, missingText, KIT_RULE, type KitKind } from "@/lib/kit";
+import { Icon } from "./icons";
 
 export type Catalog = {
   packTypes: { id: string; name: string; price: number; requiresVariant: boolean; mandatory: boolean }[];
@@ -34,12 +37,17 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
   const [success, setSuccess] = useState<OrderSuccess | null>(null);
   const [pending, start] = useTransition();
 
+  const [rules, setRules] = useState(mode !== "edit"); // modal d'explication à l'ouverture
   const mandatory = catalog.packTypes.filter((p) => p.mandatory);
   const firstItem = { packTypeId: mandatory[0]?.id ?? "", colorId: "", sizeId: "", quantity: 1 };
+  // Lignes pré-remplies : 1 carnet, 1 stylo, et une ligne vide pour choisir le vêtement.
+  const only = (k: KitKind) => catalog.packTypes.find((p) => { const ks = kindsOf(p); return ks.length === 1 && ks[0] === k; });
+  const prefill = [only("CARNET"), only("STYLO")].filter(Boolean).map((p) => ({ packTypeId: p!.id, colorId: "", sizeId: "", quantity: 1 }));
+  const initialItems = prefill.length === 2 ? [...prefill, { packTypeId: "", colorId: "", sizeId: "", quantity: 1 }] : [firstItem];
 
   const { register, control, handleSubmit, watch, getValues, setError, formState: { errors } } = useForm<OrderInput>({
     resolver: zodResolver(orderSchema),
-    defaultValues: { cityId: "", customerName: "", phone: "", email: "", website: "", reason: "", items: [firstItem], ...defaults },
+    defaultValues: { cityId: "", customerName: "", phone: "", email: "", website: "", reason: "", items: initialItems, ...defaults },
   });
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
   const items = watch("items");
@@ -49,6 +57,8 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
   const total = items.reduce((s, i) => s + (Number(i.quantity) || 0) * (pack(i.packTypeId)?.price ?? 0), 0);
   const toPay = Math.min(total, catalog.deposit);
   const count = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+  const kit = kitStatus(items.map((i) => ({ product: pack(i.packTypeId), quantity: Number(i.quantity) || 0 })));
+  const kitMsg = kit.ok ? "" : `Commande non valide. ${KIT_RULE} ${missingText(kit.missing)}`;
 
   /** Contrôles qui dépendent du catalogue : variantes (couleur/taille) et produit obligatoire. */
   const catalogChecks = (): boolean => {
@@ -68,6 +78,7 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
 
   const toReview = handleSubmit(() => {
     if (mode === "public" && !getValues("cityId")) { setError("cityId", { message: "Choisissez votre ville" }); return; }
+    if (!kit.ok) { setError("items", { message: kitMsg }); return; }
     if (!catalogChecks()) return;
     setServerError(null);
     setDuplicate(false);
@@ -152,7 +163,7 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
           {duplicate ? (
             <button className="btn-danger" type="button" onClick={() => submit(true)} disabled={pending}>Confirmer quand même</button>
           ) : (
-            <button className="btn-red" type="button" onClick={() => submit(false)} disabled={pending}>
+            <button className="btn-red" type="button" onClick={() => submit(false)} disabled={pending || !kit.ok}>
               {pending ? "Envoi…" : mode === "edit" ? "Enregistrer les modifications" : "Valider la commande"}
             </button>
           )}
@@ -204,7 +215,20 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
 
       <div className="card space-y-4">
         <h2 className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-jeeam-600 text-xs font-bold text-white">2</span>Composition de la commande</h2>
-        <p className="text-sm text-gray-600">Le <b>carnet et le stylo</b> sont toujours commandés ensemble. Vous pouvez y ajouter, si vous le souhaitez, un <b>polo</b>, un <b>t-shirt</b> ou un <b>pull</b>.</p>
+        <p className="text-sm text-gray-600">Un kit minimal = <b>1 carnet</b> + <b>1 stylo</b> + <b>1 vêtement</b> (polo, t-shirt ou pull). Vous pouvez en commander plusieurs de chaque.</p>
+        <div className={`rounded-2xl border-2 p-3 transition ${kit.ok ? "border-brand-500 bg-brand-50" : "border-amber-400 bg-amber-50"}`} aria-live="polite">
+          <ul className="flex flex-wrap gap-2 text-sm font-semibold">
+            {([["Carnet", kit.carnet], ["Stylo", kit.stylo], ["Vêtement", kit.textile]] as const).map(([label, n]) => (
+              <li key={label} className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${n > 0 ? "bg-brand-600 text-white" : "bg-white text-amber-700 ring-1 ring-amber-300"}`}>
+                {n > 0 ? <Icon name="check" className="h-4 w-4" strokeWidth={3} /> : <span aria-hidden>✗</span>}{label} × {n}
+              </li>
+            ))}
+          </ul>
+          <p className={`mt-2 text-sm font-medium ${kit.ok ? "text-brand-800" : "text-amber-800"}`}>
+            {kit.ok ? "Votre kit est complet ✓" : `${missingText(kit.missing)} Ajoutez-le pour pouvoir commander.`}
+          </p>
+          <button type="button" onClick={() => setRules(true)} className="mt-1 text-xs font-semibold text-jeeam-600 underline">Rappel des conditions de commande</button>
+        </div>
         {fields.map((f, idx) => {
           const e = errors.items?.[idx];
           const p = pack(items[idx]?.packTypeId);
@@ -239,7 +263,7 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
                     </div>
                   </>
                 ) : (
-                  <p className="col-span-2 self-end pb-2 text-xs text-gray-500">{p ? "Carnet + stylo : aucune couleur ni taille à choisir." : "Choisissez d'abord un produit."}</p>
+                  <p className="col-span-2 self-end pb-2 text-xs text-gray-500">{p ? "Aucune couleur ni taille à choisir." : "Choisissez d'abord un produit."}</p>
                 )}
                 <div>
                   <label className="label" htmlFor={`q${idx}`}>Quantité</label>
@@ -258,7 +282,9 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
         {payBox}
       </div>
 
-      <button type="submit" className="btn-red btn-lg w-full">Vérifier ma commande →</button>
+      <button type="submit" disabled={!kit.ok} className="btn-red btn-lg w-full">Vérifier ma commande →</button>
+      {!kit.ok && <p className="msg-error text-center" role="alert">{KIT_RULE} {missingText(kit.missing)}</p>}
+      {rules && <KitRulesModal onClose={() => setRules(false)} />}
     </form>
   );
 }

@@ -33,7 +33,7 @@ export default async function CommanderPage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-[.2em] text-lagoon-300">Projet CEVAA 2026/2027</p>
               <h1 className="mt-2 !text-3xl !text-white sm:!text-4xl">Commandez votre <span className="italic text-lagoon-300">Eco Kit</span></h1>
-              <p className="mt-3 max-w-lg text-sm text-white/75">Choisissez votre ville, composez votre commande, vérifiez, validez, puis finalisez auprès de votre président. Le carnet et le stylo vont ensemble ; ajoutez si vous voulez un polo, un t-shirt ou un pull.</p>
+              <p className="mt-3 max-w-lg text-sm text-white/75">Choisissez votre ville, composez votre commande, vérifiez, validez, puis finalisez auprès de votre président. Un kit valide = au minimum 1 carnet + 1 stylo + 1 vêtement (polo, t-shirt ou pull).</p>
               {dl && state.open && <p className="mt-4 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">⏳ Commandes ouvertes jusqu&apos;au {formatDate(dl)}</p>}
             </div>
             <div className="hidden w-44 sm:block"><div className="relative"><div className="w-full [transform:rotate(4deg)]"><Kit name="carnet" alt="" priority sizes="180px" /></div><div className="absolute -bottom-3 -left-6 flex h-16 w-16 items-center justify-center rounded-full bg-white p-2 shadow-xl"><Logo className="h-full w-auto" /></div></div></div>

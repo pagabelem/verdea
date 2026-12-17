@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Kit } from "./brand";
 import { Icon } from "./icons";
+import { kitStatus, kindsOf, missingText, KIT_RULE } from "@/lib/kit";
 
-export type PlayProduct = { id: string; name: string; price: number; mandatory: boolean };
+export type PlayProduct = { id: string; name: string; price: number; mandatory: boolean; requiresVariant: boolean };
 
 function useTween(target: number) {
   const [v, setV] = useState(target);
@@ -29,7 +30,12 @@ const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n).replace(/[\u
 
 /** Démo interactive : composez votre Eco Kit et voyez ce qu'il faudra régler pour confirmer. */
 export function PackPlayground({ products, deposit }: { products: PlayProduct[]; deposit: number }) {
-  const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries(products.map((p) => [p.id, p.mandatory ? 1 : 0])));
+  const [qty, setQty] = useState<Record<string, number>>(() => {
+    const first = (k: "CARNET" | "STYLO") => products.find((p) => { const ks = kindsOf(p); return ks.length === 1 && ks[0] === k; })?.id;
+    const start = new Set([first("CARNET"), first("STYLO")]);
+    return Object.fromEntries(products.map((p) => [p.id, p.mandatory || start.has(p.id) ? 1 : 0]));
+  });
+  const kit = kitStatus(products.map((p) => ({ product: p, quantity: qty[p.id] ?? 0 })));
   const total = products.reduce((s, p) => s + (qty[p.id] ?? 0) * p.price, 0);
   const toPay = Math.min(total, deposit);
   const shownTotal = useTween(total), shownPay = useTween(toPay);
@@ -40,16 +46,18 @@ export function PackPlayground({ products, deposit }: { products: PlayProduct[];
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div className="grid gap-4 sm:grid-cols-2">
         {products.map((p) => {
-          const n = qty[p.id] ?? 0, kit = /carnet/i.test(p.name);
+          const n = qty[p.id] ?? 0, ks = kindsOf(p);
           return (
             <div key={p.id} className={`group relative overflow-hidden rounded-3xl border-2 bg-white p-4 transition duration-300 ${n ? "border-jeeam-500 shadow-glow" : "border-transparent shadow-soft hover:-translate-y-1"}`}>
               {n > 0 && <span className="absolute right-3 top-3 z-10 flex h-7 min-w-7 animate-pop items-center justify-center rounded-full bg-jeeam-600 px-2 text-xs font-bold text-white">×{n}</span>}
               <div className="relative mx-auto flex h-36 items-center justify-center">
-                {kit ? (
+                {ks.length === 2 ? (
                   <>
                     <div className="w-[48%] -rotate-6 transition duration-500 group-hover:-translate-x-2 group-hover:-rotate-12"><Kit name="carnet" alt="" className="!h-auto" sizes="150px" /></div>
                     <div className="-ml-4 w-[48%] rotate-6 transition duration-500 group-hover:translate-x-2 group-hover:rotate-12"><Kit name="stylo" alt="" sizes="150px" /></div>
                   </>
+                ) : ks[0] === "CARNET" || ks[0] === "STYLO" ? (
+                  <div className="h-full transition duration-500 group-hover:scale-110 group-hover:-rotate-3"><Kit name={ks[0] === "CARNET" ? "carnet" : "stylo"} alt="" className="!h-full !w-auto" sizes="150px" /></div>
                 ) : (
                   <div className="h-full transition duration-500 group-hover:scale-110 group-hover:-rotate-3"><Kit name="tshirt" alt="" className="!h-full !w-auto" sizes="110px" /></div>
                 )}
@@ -77,7 +85,15 @@ export function PackPlayground({ products, deposit }: { products: PlayProduct[];
           <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-lagoon-400 to-jeeam-500 transition-all duration-700" style={{ width: `${pct}%` }} /></div>
           <p className="mt-2 text-xs text-white/70">{total > deposit ? `Dès ${fmt(deposit)} MAD versés, votre commande est confirmée. Le solde (${fmt(total - deposit)} MAD) se règle ensuite avec lui/elle.` : total > 0 ? "Votre total est inférieur au montant de confirmation : vous réglez le prix réel." : "Ajoutez un produit pour voir le calcul."}</p>
         </div>
-        <Link href="/commander" className="btn-red btn-lg mt-6 w-full">Commander maintenant <Icon name="arrow" className="h-5 w-5" /></Link>
+        <div className={`mt-4 rounded-2xl p-3 text-xs ${kit.ok ? "bg-brand-500/20 text-brand-100" : "bg-amber-400/20 text-amber-100"}`} aria-live="polite">
+          <ul className="flex flex-wrap gap-1.5 font-semibold">
+            {([["Carnet", kit.carnet], ["Stylo", kit.stylo], ["Vêtement", kit.textile]] as const).map(([l, n]) => (
+              <li key={l} className={`rounded-full px-2.5 py-1 ${n > 0 ? "bg-white/90 text-brand-800" : "bg-white/10 text-white/80 ring-1 ring-white/30"}`}>{n > 0 ? "✓" : "✗"} {l} × {n}</li>
+            ))}
+          </ul>
+          <p className="mt-2">{kit.ok ? "Kit complet ✓" : `${KIT_RULE} ${missingText(kit.missing)}`}</p>
+        </div>
+        <Link href="/commander" className="btn-red btn-lg mt-5 w-full">Commander maintenant <Icon name="arrow" className="h-5 w-5" /></Link>
       </aside>
     </div>
   );

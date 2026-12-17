@@ -22,12 +22,15 @@ async function main() {
 
   // 4 produits. PRIX D'EXEMPLE à remplacer dans Paramètres. Le carnet et le stylo sont un seul produit, obligatoire.
   const packs = [
-    { name: "Carnet + Stylo", price: 100, requiresVariant: false, mandatory: true, sortOrder: 1 },
-    { name: "Polo", price: 120, requiresVariant: true, mandatory: false, sortOrder: 2 },
-    { name: "T-shirt", price: 100, requiresVariant: true, mandatory: false, sortOrder: 3 },
-    { name: "Pull", price: 150, requiresVariant: true, mandatory: false, sortOrder: 4 },
+    { name: "Carnet", price: 50, requiresVariant: false, mandatory: false, sortOrder: 1 },
+    { name: "Stylo", price: 50, requiresVariant: false, mandatory: false, sortOrder: 2 },
+    { name: "Polo", price: 120, requiresVariant: true, mandatory: false, sortOrder: 3 },
+    { name: "T-shirt", price: 100, requiresVariant: true, mandatory: false, sortOrder: 4 },
+    { name: "Pull", price: 150, requiresVariant: true, mandatory: false, sortOrder: 5 },
   ];
   for (const p of packs) await db.packType.upsert({ where: { name: p.name }, update: {}, create: p });
+  // L'ancien produit combiné « Carnet + Stylo » est remplacé par « Carnet » et « Stylo » séparés : on le désactive.
+  await db.packType.updateMany({ where: { name: "Carnet + Stylo" }, data: { active: false, mandatory: false } });
 
   const colors = [{ name: "Vert", hex: "#15803d", sortOrder: 1 }, { name: "Bleu", hex: "#1d4ed8", sortOrder: 2 }];
   for (const c of colors) await db.color.upsert({ where: { name: c.name }, update: {}, create: c });

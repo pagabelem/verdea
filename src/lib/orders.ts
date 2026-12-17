@@ -5,6 +5,7 @@ import { AppError } from "./errors";
 import { finance, num } from "./finance";
 import { getSettings, depositOf } from "./settings";
 import { mad } from "./messages";
+import { kitStatus, missingText, KIT_RULE } from "./kit";
 import type { OrderInput } from "./validators";
 
 type Item = OrderInput["items"][number];
@@ -20,7 +21,7 @@ export class DuplicateError extends AppError {
 }
 
 /** Vérifie le catalogue : produits actifs, couleur/taille obligatoires pour les textiles, produit obligatoire présent. */
-async function prepareItems(items: Item[], opts: { checkMandatory: boolean; keep?: CleanItem[] }) {
+async function prepareItems(items: Item[], opts: { checkMandatory: boolean; checkKit?: boolean; keep?: CleanItem[] }) {
   const [packs, colors, sizes, mandatory] = await Promise.all([
     db.packType.findMany({ where: { id: { in: items.map((i) => i.packTypeId) } } }),
     db.color.findMany({ where: { id: { in: items.map((i) => i.colorId).filter(Boolean) as string[] } } }),
@@ -42,6 +43,10 @@ async function prepareItems(items: Item[], opts: { checkMandatory: boolean; keep
     } else {
       clean.push({ packTypeId: p.id, colorId: null, sizeId: null, quantity: i.quantity });
     }
+  }
+  if (opts.checkKit) {
+    const kit = kitStatus(clean.map((i) => ({ product: P.get(i.packTypeId), quantity: i.quantity })));
+    if (!kit.ok) throw new AppError(`Commande non valide. ${KIT_RULE} ${missingText(kit.missing)}`);
   }
   for (const m of mandatory) {
     if (!clean.some((i) => i.packTypeId === m.id)) throw new AppError(`« ${m.name} » est obligatoire dans toute commande.`);
@@ -66,7 +71,7 @@ export async function createOrderCore(args: { data: OrderInput; cityId: string; 
   const { data, cityId, origin, createdById } = args;
   const city = await db.city.findUnique({ where: { id: cityId } });
   if (!city || !city.active) throw new AppError("Ville invalide ou désactivée.");
-  const { clean, packs } = await prepareItems(data.items, { checkMandatory: true });
+  const { clean, packs } = await prepareItems(data.items, { checkMandatory: true, checkKit: true });
 
   if (!data.confirmDuplicate) {
     const dup = await findDuplicate(cityId, data.phone, clean);
@@ -91,14 +96,27 @@ export async function createOrderCore(args: { data: OrderInput; cityId: string; 
   });
 }
 
-export async function updateOrderCore(args: { orderId: string; data: OrderInput; actor: { id: string; role: string; cityId: string | null } }) {
-  const { orderId, data, actor } = args;
+type UpdateActor = { id: string; role: string; cityId: string | null };
+export async function updateOrderCore(args: {
+  orderId: string;
+  data: OrderInput;
+  actor?: UpdateActor;
+  /** Ancienne écriture, toujours acceptée (compatibilité) */
+  actorId?: string;
+  actorCityId?: string | null;
+}) {
+  const { orderId, data } = args;
+  const actor: UpdateActor = args.actor ?? { id: args.actorId ?? "", role: args.actorCityId ? "CITY_PRESIDENT" : "NATIONAL_MANAGER", cityId: args.actorCityId ?? null };
   const order = await db.order.findUnique({ where: { id: orderId }, include: { items: true, payments: true } });
   if (!order || (actor.role === "CITY_PRESIDENT" && order.cityId !== actor.cityId)) throw new AppError("Commande introuvable.");
   const editable: OrderStatus[] = actor.role === "CITY_PRESIDENT" ? ["PENDING_PAYMENT"] : ["PENDING_PAYMENT", "PRESIDENT_VALIDATED", "VALIDATED"];
   if (!editable.includes(order.status)) throw new AppError("Cette commande ne peut plus être modifiée à ce stade.");
 
-  const { clean, packs } = await prepareItems(data.items, { checkMandatory: false, keep: order.items });
+  // La règle du kit s'applique aussi aux modifications, sauf pour une ancienne commande qui ne la respectait déjà pas.
+  const oldPacks = await db.packType.findMany({ where: { id: { in: order.items.map((i) => i.packTypeId) } } });
+  const oldMap = new Map(oldPacks.map((p) => [p.id, p]));
+  const wasKit = kitStatus(order.items.map((i) => ({ product: oldMap.get(i.packTypeId), quantity: i.quantity }))).ok;
+  const { clean, packs } = await prepareItems(data.items, { checkMandatory: false, checkKit: wasKit, keep: order.items });
   const prevPrice = new Map(order.items.map((i) => [i.packTypeId, i.unitPrice]));
   const deposit = depositOf(await getSettings());
   const brief = (its: CleanItem[]) => its.map((i) => ({ pack: i.packTypeId, color: i.colorId, size: i.sizeId, qty: i.quantity }));

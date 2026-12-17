@@ -17,7 +17,7 @@ async function getData() {
       open: st.open,
       label: st.open ? (dl ? `Commandes ouvertes jusqu'au ${formatDate(dl)}` : "Commandes ouvertes") : st.reason,
       deposit: cat.deposit,
-      products: cat.packTypes.map((p) => ({ id: p.id, name: p.name, price: p.price, mandatory: p.mandatory })) as PlayProduct[],
+      products: cat.packTypes.map((p) => ({ id: p.id, name: p.name, price: p.price, mandatory: p.mandatory, requiresVariant: p.requiresVariant })) as PlayProduct[],
     };
   } catch {
     return { open: true, label: "Commandes en ligne", deposit: 100, products: [] as PlayProduct[] };
@@ -25,7 +25,7 @@ async function getData() {
 }
 
 const STEPS = [
-  { icon: "orders", title: "Je commande", text: "Je choisis ma ville, mon carnet + stylo et, si je veux, un polo, un t-shirt ou un pull. Je donne mon WhatsApp et mon e-mail." },
+  { icon: "orders", title: "Je commande", text: "Je choisis ma ville et je compose mon kit : au minimum 1 carnet + 1 stylo + 1 vêtement (polo, t-shirt ou pull). Je donne mon WhatsApp et mon e-mail." },
   { icon: "pay", title: "Je paie mon président", text: "Une fenêtre m'indique le nom de mon président(e) et le montant : 100 MAD pour confirmer, ou le prix réel si c'est moins." },
   { icon: "check", title: "Il valide", text: "Dès qu'il a encaissé, mon président valide ma commande sur la plateforme." },
   { icon: "shield", title: "Le national confirme", text: "Le responsable national valide définitivement, ou m'explique le motif (ex. rupture de stock) si ce n'est pas possible." },
@@ -82,7 +82,7 @@ export default async function Home() {
               <br /> la création.
             </h1>
             <p className="animate-fade-up mt-6 max-w-xl text-lg leading-relaxed text-ink-700/90 [animation-delay:.2s]">
-              L&apos;<b>Eco Kit de la JEEAM</b>, avec <b>CEVAA</b> : un <b>carnet de méditation</b> et un <b>stylo écologique</b>, auxquels vous pouvez ajouter un <b>polo</b>, un <b>t-shirt</b> ou un <b>pull</b>. Pour agir ensemble en faveur de la création.
+              L&apos;<b>Eco Kit de la JEEAM</b>, avec <b>CEVAA</b> : un kit composé d&apos;au minimum <b>1 carnet de méditation</b>, <b>1 stylo écologique</b> et <b>1 vêtement</b> (<b>polo</b>, <b>t-shirt</b> ou <b>pull</b>). Pour agir ensemble en faveur de la création.
             </p>
             <div className="animate-fade-up mt-9 flex flex-col gap-3 [animation-delay:.3s] sm:flex-row sm:flex-wrap sm:items-center">
               <Link href="/commander" className="btn-red btn-lg group">Commander mon Eco Kit <Icon name="arrow" className="h-5 w-5 transition group-hover:translate-x-1" /></Link>
@@ -106,7 +106,7 @@ export default async function Home() {
           <div className="flex w-max animate-marquee gap-10 whitespace-nowrap font-display text-lg italic">
             {[0, 1].map((k) => (
               <div key={k} className="flex gap-10">
-                {["Habitons autrement la création", "Eco Kit de la JEEAM", "Carnet + Stylo", "Polo · T-shirt · Pull", "Partager pour agir", "Une Église plus verte"].map((t) => (
+                {["Habitons autrement la création", "Eco Kit de la JEEAM", "Carnet · Stylo · Vêtement", "Polo · T-shirt · Pull", "Partager pour agir", "Une Église plus verte"].map((t) => (
                   <span key={t + k} className="flex items-center gap-10">{t}<Icon name="leaf" className="h-5 w-5 text-lagoon-400" /></span>
                 ))}
               </div>
@@ -120,7 +120,7 @@ export default async function Home() {
         <Reveal className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-bold uppercase tracking-[.2em] text-jeeam-600">Composez votre Eco Kit</p>
           <h2 className="mt-3 !text-4xl !leading-tight sm:!text-5xl">Essayez, voyez le prix, puis commandez</h2>
-          <p className="mt-4 text-ink-700/80">Le carnet et le stylo vont toujours ensemble. Ajoutez, si vous voulez, un polo, un t-shirt ou un pull.</p>
+          <p className="mt-4 text-ink-700/80">Un kit valide contient au minimum 1 carnet, 1 stylo et 1 vêtement (polo, t-shirt ou pull). Vous pouvez en prendre plusieurs de chaque.</p>
         </Reveal>
         <Reveal className="mt-12">
           {d.products.length > 0 ? (
