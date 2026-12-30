@@ -29,7 +29,7 @@ async function getData() {
 
 const STEPS = [
   { icon: "orders", title: "Je commande", text: "Je choisis ma ville et je compose mon kit : au minimum 1 carnet + 1 stylo + 1 vêtement (polo, t-shirt ou pull). Je donne mon WhatsApp et mon e-mail." },
-  { icon: "pay", title: "Je paie mon président", text: "Une fenêtre m'indique le nom de mon président(e) et le montant : 100 MAD pour confirmer, ou le prix réel si c'est moins." },
+  { icon: "pay", title: "Je paie chez mon président", text: "Une fenêtre m'indique le nom de mon président(e) et le montant : 100 MAD pour confirmer, ou le prix réel si c'est moins." },
   { icon: "check", title: "Il valide", text: "Dès qu'il a encaissé, mon président valide ma commande sur la plateforme." },
   { icon: "shield", title: "Le national confirme", text: "Le responsable national valide définitivement, ou m'explique le motif (ex. rupture de stock) si ce n'est pas possible." },
   { icon: "truck", title: "Je suis livré(e)", text: "Je reçois un message dès que ma commande est livrée auprès de mon président, pour la récupérer avec lui/elle." },
