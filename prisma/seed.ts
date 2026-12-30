@@ -27,12 +27,21 @@ async function main() {
     { name: "Polo", price: 120, requiresVariant: true, mandatory: false, sortOrder: 3 },
     { name: "T-shirt", price: 100, requiresVariant: true, mandatory: false, sortOrder: 4 },
     { name: "Pull", price: 150, requiresVariant: true, mandatory: false, sortOrder: 5 },
+    // Option facultative (prix modifiable dans Paramètres → Produits et prix)
+    { name: "Gourde", price: 30, requiresVariant: false, mandatory: false, sortOrder: 6 },
   ];
   for (const p of packs) await db.packType.upsert({ where: { name: p.name }, update: {}, create: p });
   // L'ancien produit combiné « Carnet + Stylo » est remplacé par « Carnet » et « Stylo » séparés : on le désactive.
   await db.packType.updateMany({ where: { name: "Carnet + Stylo" }, data: { active: false, mandatory: false } });
 
-  const colors = [{ name: "Vert", hex: "#15803d", sortOrder: 1 }, { name: "Bleu", hex: "#1d4ed8", sortOrder: 2 }];
+  // Vraies couleurs des vêtements (modifiables dans Paramètres). Les anciennes couleurs d'exemple sont désactivées, pas supprimées.
+  const colors = [
+    { name: "Noir", hex: "#111111", sortOrder: 1 },
+    { name: "Rouge", hex: "#c8102e", sortOrder: 2 },
+    { name: "Blanc", hex: "#ffffff", sortOrder: 3 },
+    { name: "Beige", hex: "#d8c3a0", sortOrder: 4 },
+  ];
+  await db.color.updateMany({ where: { name: { in: ["Vert", "Bleu"] } }, data: { active: false } });
   for (const c of colors) await db.color.upsert({ where: { name: c.name }, update: {}, create: c });
 
   for (const [i, name] of ["XS", "S", "M", "L", "XL", "XXL"].entries()) await db.size.upsert({ where: { name }, update: {}, create: { name, sortOrder: i + 1 } });

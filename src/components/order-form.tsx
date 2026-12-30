@@ -12,10 +12,12 @@ import { OrderSuccessModal } from "./success-modal";
 import { KitRulesModal } from "./kit-rules-modal";
 import { kindsOf, kitStatus, missingText, KIT_RULE, type KitKind } from "@/lib/kit";
 import { Icon } from "./icons";
+import Image from "next/image";
+import { productImage, isGourde, colorKey, COLOR_HEX, GOURDE_TEXT } from "@/lib/visuals";
 
 export type Catalog = {
   packTypes: { id: string; name: string; price: number; requiresVariant: boolean; mandatory: boolean }[];
-  colors: { id: string; name: string }[];
+  colors: { id: string; name: string; hex?: string | null }[];
   sizes: { id: string; name: string }[];
   deposit: number;
 };
@@ -58,6 +60,9 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
   const toPay = Math.min(total, catalog.deposit);
   const count = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
   const kit = kitStatus(items.map((i) => ({ product: pack(i.packTypeId), quantity: Number(i.quantity) || 0 })));
+  const gourde = catalog.packTypes.find((p) => isGourde(p.name));
+  const gIdx = items.findIndex((i) => i.packTypeId === gourde?.id);
+  const toggleGourde = () => (gIdx >= 0 ? remove(gIdx) : append({ packTypeId: gourde!.id, colorId: "", sizeId: "", quantity: 1 }));
   const kitMsg = kit.ok ? "" : `Commande non valide. ${KIT_RULE} ${missingText(kit.missing)}`;
 
   /** Contrôles qui dépendent du catalogue : variantes (couleur/taille) et produit obligatoire. */
@@ -215,7 +220,7 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
 
       <div className="card space-y-4">
         <h2 className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-jeeam-600 text-xs font-bold text-white">2</span>Composition de la commande</h2>
-        <p className="text-sm text-gray-600">Un kit minimal = <b>1 carnet</b> + <b>1 stylo</b> + <b>1 vêtement</b> (polo, t-shirt ou pull). Vous pouvez en commander plusieurs de chaque.</p>
+        <p className="text-sm text-gray-600">Un kit minimal = <b>1 carnet</b> + <b>1 stylo</b> + <b>1 vêtement</b> (polo, t-shirt ou pull). Vous pouvez en commander plusieurs de chaque. Le tout est livré dans un <b>sac</b>.</p>
         <div className={`rounded-2xl border-2 p-3 transition ${kit.ok ? "border-brand-500 bg-brand-50" : "border-amber-400 bg-amber-50"}`} aria-live="polite">
           <ul className="flex flex-wrap gap-2 text-sm font-semibold">
             {([["Carnet", kit.carnet], ["Stylo", kit.stylo], ["Vêtement", kit.textile]] as const).map(([label, n]) => (
@@ -232,25 +237,41 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
         {fields.map((f, idx) => {
           const e = errors.items?.[idx];
           const p = pack(items[idx]?.packTypeId);
+          const colorName = catalog.colors.find((c) => c.id === items[idx]?.colorId)?.name;
+          const thumb = productImage(p?.name, colorName);
           return (
-            <div key={f.id} className="rounded-2xl border border-ink-800/10 bg-cream-50 p-3 sm:p-4">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="label" htmlFor={`p${idx}`}>Produit</label>
-                  <select id={`p${idx}`} className="input" {...register(`items.${idx}.packTypeId`)}>
-                    <option value="">Choisir…</option>
-                    {catalog.packTypes.map((x) => <option key={x.id} value={x.id}>{x.name} – {formatMAD(x.price)}</option>)}
-                  </select>
-                  {e?.packTypeId && <p className="err">{e.packTypeId.message}</p>}
+            <div key={f.id} className="flex gap-3 rounded-2xl border border-ink-800/10 bg-cream-50 p-3 sm:p-4">
+              {thumb && <Image src={thumb.src} alt={p?.name ?? ""} width={thumb.w} height={thumb.h} sizes="80px" className="hidden h-24 w-auto shrink-0 self-start rounded-lg border-2 border-white bg-white shadow sm:block" />}
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="grid grid-cols-[1fr_6rem] gap-3">
+                  <div>
+                    <label className="label" htmlFor={`p${idx}`}>Produit</label>
+                    <select id={`p${idx}`} className="input" {...register(`items.${idx}.packTypeId`)}>
+                      <option value="">Choisir…</option>
+                      {catalog.packTypes.map((x) => <option key={x.id} value={x.id}>{x.name} – {formatMAD(x.price)}</option>)}
+                    </select>
+                    {e?.packTypeId && <p className="err">{e.packTypeId.message}</p>}
+                  </div>
+                  <div>
+                    <label className="label" htmlFor={`q${idx}`}>Quantité</label>
+                    <input id={`q${idx}`} type="number" min={1} max={50} inputMode="numeric" className="input" {...register(`items.${idx}.quantity`, { valueAsNumber: true })} />
+                    {e?.quantity && <p className="err">{e.quantity.message}</p>}
+                  </div>
                 </div>
-                {p?.requiresVariant ? (
-                  <>
+                {p?.requiresVariant && (
+                  <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
                     <div>
-                      <label className="label" htmlFor={`c${idx}`}>Couleur</label>
-                      <select id={`c${idx}`} className="input" {...register(`items.${idx}.colorId`)}>
-                        <option value="">Choisir…</option>
-                        {catalog.colors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      </select>
+                      <span className="label">Couleur</span>
+                      <div role="radiogroup" aria-label="Couleur" className="flex flex-wrap gap-2">
+                        {catalog.colors.map((c) => (
+                          <label key={c.id} className="cursor-pointer">
+                            <input type="radio" value={c.id} className="peer sr-only" {...register(`items.${idx}.colorId`)} />
+                            <span className="flex items-center gap-2 rounded-full bg-white px-2.5 py-1.5 text-xs font-semibold shadow-sm ring-1 ring-gray-200 transition peer-checked:ring-2 peer-checked:ring-jeeam-600 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-jeeam-600">
+                              <i className="h-4 w-4 rounded-full ring-1 ring-black/25" style={{ background: c.hex || COLOR_HEX[colorKey(c.name) ?? "noir"] }} />{c.name}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
                       {e?.colorId && <p className="err">{e.colorId.message}</p>}
                     </div>
                     <div>
@@ -261,22 +282,28 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
                       </select>
                       {e?.sizeId && <p className="err">{e.sizeId.message}</p>}
                     </div>
-                  </>
-                ) : (
-                  <p className="col-span-2 self-end pb-2 text-xs text-gray-500">{p ? "Aucune couleur ni taille à choisir." : "Choisissez d'abord un produit."}</p>
+                  </div>
                 )}
-                <div>
-                  <label className="label" htmlFor={`q${idx}`}>Quantité</label>
-                  <input id={`q${idx}`} type="number" min={1} max={50} inputMode="numeric" className="input" {...register(`items.${idx}.quantity`, { valueAsNumber: true })} />
-                  {e?.quantity && <p className="err">{e.quantity.message}</p>}
-                </div>
+                {p && !p.requiresVariant && <p className="text-xs text-gray-500">Aucune couleur ni taille à choisir.</p>}
+                {!p && <p className="text-xs text-gray-500">Choisissez d&apos;abord un produit.</p>}
+                {fields.length > 1 && (
+                  <button type="button" className="text-xs font-medium text-red-600 hover:underline" onClick={() => remove(idx)}>Retirer cette ligne</button>
+                )}
               </div>
-              {fields.length > 1 && (
-                <button type="button" className="mt-2 text-xs font-medium text-red-600 hover:underline" onClick={() => remove(idx)}>Retirer cette ligne</button>
-              )}
             </div>
           );
         })}
+        {gourde && (
+          <div className={`flex items-center gap-4 rounded-2xl border-2 border-dashed p-3 transition sm:p-4 ${gIdx >= 0 ? "border-brand-500 bg-brand-50" : "border-lagoon-500/50 bg-lagoon-50/60"}`}>
+            <Image src="/produits/gourde.jpg" alt="Gourde" width={221} height={825} sizes="56px" className="h-20 w-auto shrink-0 rounded-lg border-2 border-white bg-white shadow" />
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="font-display text-base font-bold">{GOURDE_TEXT.title} · {formatMAD(gourde.price)}</p>
+              <p className="mt-0.5">{GOURDE_TEXT.need}</p>
+              <p className="text-gray-600">{GOURDE_TEXT.keep}</p>
+            </div>
+            <button type="button" onClick={toggleGourde} className={gIdx >= 0 ? "btn-outline btn-sm shrink-0" : "btn-primary btn-sm shrink-0"}>{gIdx >= 0 ? "✓ Ajoutée · retirer" : "+ Ajouter"}</button>
+          </div>
+        )}
         {typeof errors.items?.message === "string" && <p className="err">{errors.items.message}</p>}
         <button type="button" className="btn-outline" onClick={() => append({ packTypeId: "", colorId: "", sizeId: "", quantity: 1 })} disabled={fields.length >= 30}>+ Ajouter un produit</button>
         {payBox}
@@ -284,7 +311,7 @@ export function OrderForm({ mode, catalog, cities = [], cityName, orderId, defau
 
       <button type="submit" disabled={!kit.ok} className="btn-red btn-lg w-full">Vérifier ma commande →</button>
       {!kit.ok && <p className="msg-error text-center" role="alert">{KIT_RULE} {missingText(kit.missing)}</p>}
-      {rules && <KitRulesModal onClose={() => setRules(false)} />}
+      {rules && <KitRulesModal onClose={() => setRules(false)} gourdePrice={gourde?.price ?? null} />}
     </form>
   );
 }

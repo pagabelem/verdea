@@ -8,6 +8,8 @@ import { Reveal } from "@/components/reveal";
 import { TiltStage, Layer } from "@/components/tilt-stage";
 import { ScrollProgress } from "@/components/scroll-progress";
 import { PackPlayground, type PlayProduct } from "@/components/pack-playground";
+import { ColorShowcase } from "@/components/color-showcase";
+import { isGourde, GOURDE_TEXT } from "@/lib/visuals";
 
 async function getData() {
   try {
@@ -17,10 +19,11 @@ async function getData() {
       open: st.open,
       label: st.open ? (dl ? `Commandes ouvertes jusqu'au ${formatDate(dl)}` : "Commandes ouvertes") : st.reason,
       deposit: cat.deposit,
+      gourdePrice: cat.packTypes.find((p) => isGourde(p.name))?.price ?? null,
       products: cat.packTypes.map((p) => ({ id: p.id, name: p.name, price: p.price, mandatory: p.mandatory, requiresVariant: p.requiresVariant })) as PlayProduct[],
     };
   } catch {
-    return { open: true, label: "Commandes en ligne", deposit: 100, products: [] as PlayProduct[] };
+    return { open: true, label: "Commandes en ligne", deposit: 100, gourdePrice: null as number | null, products: [] as PlayProduct[] };
   }
 }
 
@@ -94,10 +97,10 @@ export default async function Home() {
 
           <TiltStage className="relative mx-auto h-[540px] w-full max-w-[560px] sm:h-[620px]">
             <div className="absolute left-1/2 top-1/2 -z-10 h-[88%] w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-[3rem] bg-gradient-to-br from-lagoon-300/50 via-white/40 to-jeeam-100 blur-2xl" />
-            <div className="absolute left-[2%] top-[2%] z-20 w-[47%]"><Layer depth={1.4}><div className="animate-float [--r:-6deg] [transform:rotate(-6deg)]"><Kit name="tshirt" alt="T-shirt « Habitons autrement la création »" priority sizes="(max-width:1024px) 45vw, 260px" /></div></Layer></div>
-            <div className="absolute right-0 top-[7%] z-10 w-[50%]"><Layer depth={0.8}><div className="animate-float-slow [--r:5deg] [transform:rotate(5deg)]"><Kit name="carnet" alt="Carnet de méditation CEVAA" priority sizes="(max-width:1024px) 48vw, 280px" /></div></Layer></div>
-            <div className="absolute bottom-[1%] left-0 z-30 w-[52%]"><Layer depth={2}><div className="animate-float-slow [--r:4deg] [animation-delay:-3s] [transform:rotate(4deg)]"><Kit name="stylo" alt="Stylo écologique en fibres de blé" sizes="(max-width:1024px) 50vw, 290px" /></div></Layer></div>
-            <div className="absolute bottom-[4%] right-[2%] z-20 w-[38%]"><Layer depth={1.1}><div className="animate-float [--r:-4deg] [animation-delay:-5s] [transform:rotate(-4deg)]"><Kit name="sac" alt="Sac en coton « Habitons autrement la création »" sizes="(max-width:1024px) 38vw, 210px" /></div></Layer></div>
+            <div className="absolute left-[2%] top-[2%] z-20 w-[47%]"><Layer depth={1.4}><div className="animate-float [--r:-6deg] [transform:rotate(-6deg)]"><Kit name="pull" alt="Pull « Chaque geste compte ! »" priority sizes="(max-width:1024px) 45vw, 260px" /></div></Layer></div>
+            <div className="absolute right-0 top-[7%] z-10 w-[50%]"><Layer depth={0.8}><div className="animate-float-slow [--r:5deg] [transform:rotate(5deg)]"><Kit name="carnet" alt="Carnet « Le jardin confié »" priority sizes="(max-width:1024px) 48vw, 280px" /></div></Layer></div>
+            <div className="absolute bottom-[1%] left-0 z-30 w-[52%]"><Layer depth={2}><div className="animate-float-slow [--r:4deg] [animation-delay:-3s] [transform:rotate(4deg)]"><Kit name="stylo" alt="Stylo écologique « Le jardin confié »" sizes="(max-width:1024px) 50vw, 290px" /></div></Layer></div>
+            <div className="absolute bottom-[4%] right-[2%] z-20 w-[38%]"><Layer depth={1.1}><div className="animate-float [--r:-4deg] [animation-delay:-5s] [transform:rotate(-4deg)]"><Kit name="pack" alt="Pack complet dans son coffret et son sac" sizes="(max-width:1024px) 38vw, 210px" /></div></Layer></div>
             <div className="absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2"><Layer depth={0.4}><div className="flex h-24 w-24 animate-pop items-center justify-center rounded-full bg-white p-2.5 shadow-2xl ring-8 ring-white/60 [animation-delay:.6s] sm:h-28 sm:w-28"><Logo className="h-full w-auto" priority /></div></Layer></div>
           </TiltStage>
         </div>
@@ -106,7 +109,7 @@ export default async function Home() {
           <div className="flex w-max animate-marquee gap-10 whitespace-nowrap font-display text-lg italic">
             {[0, 1].map((k) => (
               <div key={k} className="flex gap-10">
-                {["Habitons autrement la création", "Eco Kit de la JEEAM", "Carnet · Stylo · Vêtement", "Polo · T-shirt · Pull", "Partager pour agir", "Une Église plus verte"].map((t) => (
+                {["Habitons autrement la création", "Chaque geste compte !", "Eco Kit de la JEEAM", "Carnet · Stylo · Vêtement", "Polo · T-shirt · Pull", "Partager pour agir", "Une Église plus verte"].map((t) => (
                   <span key={t + k} className="flex items-center gap-10">{t}<Icon name="leaf" className="h-5 w-5 text-lagoon-400" /></span>
                 ))}
               </div>
@@ -136,13 +139,51 @@ export default async function Home() {
         <div className="flex w-max animate-marquee gap-8 [animation-duration:55s]">
           {[0, 1].map((k) => (
             <div key={k} className="flex items-center gap-8">
-              {(["tshirt", "carnet", "stylo", "sac", "tshirt", "carnet", "stylo", "sac"] as const).map((n, i) => (
-                <div key={`${k}${i}`} className="w-40 shrink-0 sm:w-48" style={{ transform: `rotate(${i % 2 ? 3 : -3}deg)` }}><Kit name={n} alt="" sizes="200px" /></div>
+              {(["pull", "carnet", "polo", "stylo", "tshirt", "gourde", "pack", "pack2"] as const).map((n, i) => (
+                <div key={`${k}${i}`} className="h-44 shrink-0 sm:h-56" style={{ transform: `rotate(${i % 2 ? 3 : -3}deg)` }}><Kit name={n} alt="" sizes="260px" className="!h-full !w-auto" /></div>
               ))}
             </div>
           ))}
         </div>
       </div>
+
+      {/* ───────── COULEURS ───────── */}
+      <section id="vetements" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-20 lg:py-28">
+        <Reveal><ColorShowcase /></Reveal>
+      </section>
+
+      {/* ───────── PACK COMPLET + GOURDE ───────── */}
+      <section id="pack" className="scroll-mt-16 bg-cream-100 py-20 lg:py-28">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 lg:grid-cols-2">
+          <Reveal>
+            <div className="relative mx-auto max-w-xl">
+              <div className="absolute -inset-4 -z-10 rounded-[2.5rem] bg-gradient-to-br from-brand-200/60 to-lagoon-300/40 blur-2xl" />
+              <Kit name="pack" alt="Le pack complet : vêtement, carnet, stylo, gourde, dans son coffret et son sac" sizes="(max-width:1024px) 90vw, 560px" className="[transform:rotate(-2deg)]" />
+              <div className="absolute -bottom-6 -right-2 w-[46%] sm:-right-6"><Kit name="pack2" alt="Pack complet avec polo noir" sizes="260px" className="[transform:rotate(4deg)]" /></div>
+            </div>
+          </Reveal>
+          <Reveal delay={120}>
+            <p className="text-sm font-bold uppercase tracking-[.2em] text-jeeam-600">Le pack complet</p>
+            <h2 className="mt-2 !text-3xl !leading-tight sm:!text-4xl">Tout est livré dans son sac</h2>
+            <ul className="mt-5 space-y-3 text-ink-800">
+              {[["book", "1 carnet « Le jardin confié »", "notes et méditation"], ["pen", "1 stylo écologique", "bambou et carton"], ["shirt", "1 vêtement au choix", "t-shirt, polo ou pull"]].map(([i, t, d]) => (
+                <li key={t} className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-jeeam-600 shadow-soft"><Icon name={i} className="h-6 w-6" /></span><span><b>{t}</b><span className="block text-sm text-ink-700/70">{d}</span></span></li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-ink-700/80">Le tout est emballé dans un <b>sac</b> « Chaque geste compte ! ».</p>
+
+            <div className="mt-6 flex items-center gap-4 rounded-3xl border-2 border-dashed border-lagoon-500/50 bg-white p-4 shadow-soft">
+              <div className="shrink-0"><Kit name="gourde" alt="Gourde" sizes="80px" className="!h-28 !w-auto !border-2" /></div>
+              <div className="text-sm">
+                <p className="font-display text-lg font-bold">{GOURDE_TEXT.title}{d.gourdePrice != null && <span className="ml-2 rounded-full bg-jeeam-600 px-2.5 py-0.5 align-middle text-xs font-bold text-white">{d.gourdePrice} MAD</span>}</p>
+                <p className="mt-1">{GOURDE_TEXT.need}</p>
+                <p className="mt-1 text-ink-700/80">{GOURDE_TEXT.keep}</p>
+              </div>
+            </div>
+            <Link href="/commander" className="btn-red btn-lg mt-8">Commander mon pack <Icon name="arrow" className="h-5 w-5" /></Link>
+          </Reveal>
+        </div>
+      </section>
 
       {/* ───────── PARCOURS ───────── */}
       <section id="parcours" className="scroll-mt-16 py-20 lg:py-28">
@@ -174,13 +215,13 @@ export default async function Home() {
           <Reveal className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-bold uppercase tracking-[.2em] text-jeeam-600">Galerie</p>
             <h2 className="mt-3 !text-4xl !leading-tight sm:!text-5xl">Un kit pensé pour la création</h2>
-            <p className="mt-4 text-ink-700/80">Les visuels CEVAA × JEEAM de la campagne « Habitons autrement la création ».</p>
+            <p className="mt-4 text-ink-700/80">Les vrais produits de la campagne « Chaque geste compte ! » CEVAA × JEEAM.</p>
           </Reveal>
-          <div className="mt-14 grid grid-cols-2 gap-4 sm:gap-8 lg:grid-cols-4">
-            {([["tshirt", "T-shirt", -3], ["carnet", "Carnet de méditation", 2], ["stylo", "Stylo écologique", -2], ["sac", "Sac en coton", 3]] as const).map(([k, label, r], i) => (
-              <Reveal key={k} delay={i * 100}>
+          <div className="mt-14 grid grid-cols-2 gap-4 sm:gap-8 lg:grid-cols-3">
+            {([["pull", "Pull", -3], ["polo", "Polo", 2], ["tshirt", "T-shirt", -2], ["carnet", "Carnet « Le jardin confié »", 3], ["stylo", "Stylo écologique", -3], ["gourde", "Gourde (option)", 2]] as const).map(([k, label, r], i) => (
+              <Reveal key={k} delay={i * 80}>
                 <figure className="group text-center">
-                  <div className="transition duration-500 group-hover:-translate-y-3 group-hover:scale-105 group-hover:!rotate-0" style={{ transform: `rotate(${r}deg)` }}><Kit name={k} alt={label} /></div>
+                  <div className="mx-auto flex h-64 items-center justify-center transition duration-500 group-hover:-translate-y-3 group-hover:scale-105 group-hover:!rotate-0 sm:h-72" style={{ transform: `rotate(${r}deg)` }}><Kit name={k} alt={label} sizes="300px" className="!h-full !w-auto max-w-full object-contain" /></div>
                   <figcaption className="mt-3 font-display text-lg italic text-ink-700">{label}</figcaption>
                 </figure>
               </Reveal>

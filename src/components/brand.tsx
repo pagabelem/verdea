@@ -6,9 +6,23 @@ export function Logo({ className = "h-12 w-auto", priority = false }: { classNam
   return <Image src="/logo.png" alt="JEEAM – Jeunesse de l'Église Évangélique au Maroc" width={296} height={325} priority={priority} className={className} />;
 }
 
-export function Kit({ name, alt, className, sizes = "(max-width:768px) 50vw, 25vw", priority }: { name: "carnet" | "tshirt" | "stylo" | "sac"; alt: string; className?: string; sizes?: string; priority?: boolean }) {
-  const dims = { carnet: [435, 480], tshirt: [360, 468], stylo: [435, 411], sac: [345, 448] }[name];
-  return <Image src={`/kits/${name}.png`} alt={alt} width={dims[0]} height={dims[1]} sizes={sizes} priority={priority} className={cn("polaroid h-auto w-full", className)} />;
+const KITS = {
+  carnet: ["/produits/carnet.jpg", 585, 720],
+  stylo: ["/produits/stylo.jpg", 630, 720],
+  gourde: ["/produits/gourde.jpg", 221, 825],
+  tshirt: ["/produits/tshirt-blanc-photo.jpg", 465, 602],
+  polo: ["/produits/polo-noir-photo.jpg", 583, 750],
+  pull: ["/produits/pull-blanc-photo.jpg", 645, 757],
+  pack: ["/produits/pack-tshirt.jpg", 917, 840],
+  pack2: ["/produits/pack-polo.jpg", 917, 840],
+  sac: ["/produits/pack-polo.jpg", 917, 840],
+} as const;
+export type KitName = keyof typeof KITS;
+
+/** Photo « tirage » d'un produit réel (cadre blanc + ombre). */
+export function Kit({ name, alt, className, sizes = "(max-width:768px) 50vw, 25vw", priority }: { name: KitName; alt: string; className?: string; sizes?: string; priority?: boolean }) {
+  const [src, w, h] = KITS[name];
+  return <Image src={src} alt={alt} width={w} height={h} sizes={sizes} priority={priority} className={cn("polaroid h-auto w-full rounded-lg border-[5px] border-white bg-white", className)} />;
 }
 
 export function Wordmark({ href = "/", light = false }: { href?: string; light?: boolean }) {

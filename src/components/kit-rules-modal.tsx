@@ -2,9 +2,10 @@
 
 import { useEffect } from "react";
 import { Icon } from "./icons";
+import { GOURDE_TEXT } from "@/lib/visuals";
 
 /** Rappel clair de la composition minimale d'un kit (affiché à l'ouverture du formulaire). */
-export function KitRulesModal({ onClose }: { onClose: () => void }) {
+export function KitRulesModal({ onClose, gourdePrice }: { onClose: () => void; gourdePrice?: number | null }) {
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -38,6 +39,13 @@ export function KitRulesModal({ onClose }: { onClose: () => void }) {
         <div className="mt-5 rounded-2xl bg-lagoon-50 p-4 text-sm leading-relaxed text-ink-800">
           <p>Vous pouvez commander <b>plusieurs carnets</b>, <b>plusieurs stylos</b> et <b>plusieurs vêtements</b> (par exemple 2 stylos et 1 carnet), à condition d&apos;avoir <b>au moins un de chaque</b>.</p>
           <p className="mt-2 font-semibold text-jeeam-700">Tant que le kit n&apos;est pas complet, le bouton de commande reste désactivé.</p>
+        </div>
+
+        <p className="mt-4 text-center text-sm text-ink-700">Votre kit est livré dans un <b>sac</b> « Chaque geste compte ! ».</p>
+        <div className="mt-4 rounded-2xl border-2 border-dashed border-lagoon-500/50 p-4 text-sm">
+          <p className="font-display text-base font-bold">{GOURDE_TEXT.title}{gourdePrice != null ? ` · ${gourdePrice} MAD` : ""}</p>
+          <p className="mt-1">{GOURDE_TEXT.need}</p>
+          <p className="mt-1 text-ink-700/80">{GOURDE_TEXT.keep}</p>
         </div>
 
         <button type="button" onClick={onClose} className="btn-red mt-6 w-full !py-3">J&apos;ai compris, je compose mon kit</button>

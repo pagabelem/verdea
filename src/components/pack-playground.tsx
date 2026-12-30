@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { Kit } from "./brand";
+import { productImage, isGourde } from "@/lib/visuals";
 import { Icon } from "./icons";
 import { kitStatus, kindsOf, missingText, KIT_RULE } from "@/lib/kit";
 
@@ -46,7 +48,7 @@ export function PackPlayground({ products, deposit }: { products: PlayProduct[];
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div className="grid gap-4 sm:grid-cols-2">
         {products.map((p) => {
-          const n = qty[p.id] ?? 0, ks = kindsOf(p);
+          const n = qty[p.id] ?? 0, ks = kindsOf(p), img = productImage(p.name, "noir"), option = isGourde(p.name);
           return (
             <div key={p.id} className={`group relative overflow-hidden rounded-3xl border-2 bg-white p-4 transition duration-300 ${n ? "border-jeeam-500 shadow-glow" : "border-transparent shadow-soft hover:-translate-y-1"}`}>
               {n > 0 && <span className="absolute right-3 top-3 z-10 flex h-7 min-w-7 animate-pop items-center justify-center rounded-full bg-jeeam-600 px-2 text-xs font-bold text-white">×{n}</span>}
@@ -56,14 +58,12 @@ export function PackPlayground({ products, deposit }: { products: PlayProduct[];
                     <div className="w-[48%] -rotate-6 transition duration-500 group-hover:-translate-x-2 group-hover:-rotate-12"><Kit name="carnet" alt="" className="!h-auto" sizes="150px" /></div>
                     <div className="-ml-4 w-[48%] rotate-6 transition duration-500 group-hover:translate-x-2 group-hover:rotate-12"><Kit name="stylo" alt="" sizes="150px" /></div>
                   </>
-                ) : ks[0] === "CARNET" || ks[0] === "STYLO" ? (
-                  <div className="h-full transition duration-500 group-hover:scale-110 group-hover:-rotate-3"><Kit name={ks[0] === "CARNET" ? "carnet" : "stylo"} alt="" className="!h-full !w-auto" sizes="150px" /></div>
-                ) : (
-                  <div className="h-full transition duration-500 group-hover:scale-110 group-hover:-rotate-3"><Kit name="tshirt" alt="" className="!h-full !w-auto" sizes="110px" /></div>
-                )}
+                ) : img ? (
+                  <Image src={img.src} alt={p.name} width={img.w} height={img.h} sizes="150px" className="h-full w-auto rounded-xl border-4 border-white bg-white shadow-lg transition duration-500 group-hover:scale-110 group-hover:-rotate-3" />
+                ) : null}
               </div>
               <div className="mt-3 flex items-end justify-between gap-2">
-                <div><p className="font-display text-lg font-bold leading-tight">{p.name}</p><p className="text-sm font-semibold text-jeeam-600">{fmt(p.price)} MAD</p>{p.mandatory && <p className="text-[11px] text-ink-700/60">Toujours inclus</p>}</div>
+                <div><p className="font-display text-lg font-bold leading-tight">{p.name}</p><p className="text-sm font-semibold text-jeeam-600">{fmt(p.price)} MAD</p>{p.mandatory && <p className="text-[11px] text-ink-700/60">Toujours inclus</p>}{option && <p className="text-[11px] font-semibold text-lagoon-700">Option</p>}</div>
                 <div className="flex items-center gap-1 rounded-full bg-cream-100 p-1">
                   <button type="button" aria-label={`Retirer ${p.name}`} onClick={() => set(p, -1)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg font-bold shadow transition hover:bg-jeeam-50 active:scale-90">−</button>
                   <span className="w-6 text-center text-sm font-bold tabular-nums">{n}</span>

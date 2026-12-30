@@ -12,7 +12,7 @@ export async function getCatalog(): Promise<Catalog> {
   ]);
   return {
     packTypes: packTypes.map((p) => ({ id: p.id, name: p.name, price: num(p.price), requiresVariant: p.requiresVariant, mandatory: p.mandatory })),
-    colors: colors.map((c) => ({ id: c.id, name: c.name })),
+    colors: colors.map((c) => ({ id: c.id, name: c.name, hex: c.hex })),
     sizes: sizes.map((s) => ({ id: s.id, name: s.name })),
     deposit: depositOf(settings),
   };
